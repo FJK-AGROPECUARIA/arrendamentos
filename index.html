@@ -81,7 +81,7 @@ input:focus,select:focus{outline:3px solid var(--accent);outline-offset:1px}
 .fat{font-size:.86rem}.fat tr.tot td{font-size:.95rem}.fat th,.fat td{padding-left:3px;padding-right:3px}.fat th{font-size:.62rem;letter-spacing:.02em}
 .fat .icb[data-x]{display:inline-flex!important;vertical-align:middle}
 #fMedio{display:none!important}
-.pgH{display:flex;justify-content:space-between;align-items:center;gap:6px;font-weight:700;font-size:.82rem;padding:2px 0 6px;white-space:nowrap}
+.pgH{display:flex;justify-content:space-between;align-items:center;gap:2px 6px;font-weight:700;font-size:.82rem;padding:2px 0 6px;white-space:nowrap;flex-wrap:wrap}.pgH>b{margin-left:auto}
 .pgBt{display:flex;gap:8px;margin-top:8px}.pgBt .bt{margin:0;flex:1;padding:7px 4px;font-size:.92rem;white-space:nowrap}.pgBt .bt.verde{color:#fff}
 .pgB{margin-top:10px;border:1px solid #eee3d6;border-radius:12px;padding:8px 8px;font-size:.92rem}.fatC{border:3px solid #4a2c14}.pgB.pgPend{background:#fdecec;border-color:#f3c9c9}.pgB.pgOk{background:#eaf6ea;border-color:#c6e3c6}.pgB .pgI{border-color:rgba(0,0,0,.08)}.pgT{font-weight:800;font-size:.8rem;letter-spacing:.05em;text-transform:uppercase;color:var(--muted);margin-bottom:2px}
 .pgL{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:5px 0;border-bottom:1px solid #f1ebe3}.pgL:last-of-type{border-bottom:0}.pgI .mut{flex:1;font-size:.85rem}.pgI .icb{width:34px;height:34px;font-size:.85rem}
@@ -195,7 +195,7 @@ let FILA=[];try{FILA=JSON.parse(localStorage.getItem(LS+'_fila'))||[]}catch(e){}
 const api=()=>{try{return localStorage.getItem(LS+'_url')||API_URL}catch(e){return API_URL}};
 let enviando=false,online=null;
 function salvarFila(){try{localStorage.setItem(LS+'_fila',JSON.stringify(FILA))}catch(e){}}
-const APP_VERSAO='63';
+const APP_VERSAO='64';
 function status(){const e=$('#st');if(!e)return;e.className='nuvem';e.hidden=false;
   const u=DB.ultSync?new Date(DB.ultSync):null;
   $('#hoje').textContent=(u?`Atualizado ${u.toLocaleDateString('pt-BR',{day:'2-digit',month:'2-digit'})} às ${u.toLocaleTimeString('pt-BR',{hour:'2-digit',minute:'2-digit'})}`:'Sem sincronizar')+' – v'+APP_VERSAO;
@@ -525,12 +525,13 @@ function infoCompl(arrId,ym,tp){const a=arrDe(arrId),[Y,M]=ym.split('-').map(Num
    ${its.map(x=>`<tr><td style="${cd}">${fmtD(x.m.data).slice(0,5)}</td><td>${esc(catLote(x.l)||x.l.nome)}<br><span class="mut">${NOME[x.m.tipo]||x.m.tipo} · ${esc(x.l.prop||'')}</span></td><td style="${cd};color:${x.e>0?'var(--ok)':'var(--err)'}">${x.e>0?'+':'−'}${Math.abs(x.e)}</td><td style="${cd}">${x.dias}</td><td style="${cd}">${R$(x.l.valorCab||0)}</td><td style="${cd}"><b>${R$(x.v)}</b></td></tr>`).join('')}
    <tr class="tot"><td colspan="5">Total</td><td style="${cd}">${R$(tot)}</td></tr></table></div>
    <p class="mut" style="margin:8px 0 0;font-size:.82rem">Cálculo: quantidade × dias × valor por cabeça ÷ 30. Os dias contam do dia do movimento até o fim do mês (${ult} dias no mês): entrou dia 25 → ${ult-25} dias. Saída, morte e transferência descontam os dias que faltavam.</p>`;
-  const m=document.createElement('div');m.className='modal';m.innerHTML=`<div class="box" style="max-width:560px;text-align:left"><h3 style="margin-top:0">${sal?'Salário':'Aluguel'} complementar · ${esc(a.nome)} · ${String(M).padStart(2,'0')}/${Y}</h3>
+  const m=document.createElement('div');m.className='modal';m.innerHTML=`<div class="box" style="max-width:560px;text-align:left;max-height:88vh;overflow:auto;padding-top:0"><div style="position:sticky;top:0;background:#fff;display:flex;justify-content:space-between;align-items:flex-start;gap:10px;padding:14px 0 8px;z-index:2"><h3 style="margin:0">${sal?'Salário':'Aluguel'} complementar · ${esc(a.nome)} · ${String(M).padStart(2,'0')}/${Y}</h3><button type="button" id="icX" aria-label="Fechar" style="flex:0 0 auto;width:36px;height:36px;border-radius:10px;border:0;background:var(--err);color:#fff;font-weight:900;font-size:1.1rem;line-height:36px;padding:0;cursor:pointer">✕</button></div>
   <p style="margin:0 0 6px">O mês foi quitado na planilha anterior pelo gado que estava nos lotes no início do mês (${R$(bq)}). As entradas e saídas durante o mês geram esta fatura complementar, proporcional aos dias até o fim do mês (saída gera crédito).</p>
   ${tab}
   <table style="margin-top:10px"><tr><td>Quitado (planilha anterior)</td><td class="n" style="color:var(--ok)">${R$(bq)}</td></tr><tr><td>Pago no complementar</td><td class="n" style="color:var(--ok)">${R$(somaP(pagosDe(arrId,ym,tp)))}</td></tr><tr class="tot"><td>${dif<-0.004?'Crédito do parceiro':'Complementar à pagar'}</td><td class="n" style="color:${dif<-0.004?'#b26a00':'var(--err)'}">${R$(dif<-0.004?-dif:pend)}</td></tr></table>
-  <div class="btRow"><button class="bt verde" id="icOk">OK</button></div></div>`;
-  document.body.appendChild(m);m.querySelector('#icOk').onclick=()=>m.remove()}
+  <div class="btRow" style="grid-template-columns:1fr"><button class="bt sec" id="icOk" style="background:#fff;color:#6e4423;border:2px solid #6e4423">◀ Voltar</button></div></div>`;
+  const ovf=document.body.style.overflow;document.body.style.overflow='hidden';const fecha=()=>{m.remove();document.body.style.overflow=ovf};
+  document.body.appendChild(m);m.querySelector('#icOk').onclick=fecha;m.querySelector('#icX').onclick=fecha;m.addEventListener('click',e=>{if(e.target===m)fecha()})}
 function pagBloco(a,ym,ta,sa,taC,saC,ajP,ajS){
   const bloco=(nome,tot,tp,calc,aj)=>{if(quitado(ym))return `<div class="pgB"><div class="pgH"><span>${nome} - <b style="color:var(--ok)">QUITADO</b></span><b style="color:var(--ok)">${R$(tot)}</b></div></div>`;const ps=pagosDe(a.id,ym,tp),bq=baseQ(a.id,ym,tp),pg=r2(somaP(ps)+bq),pend=Math.max(r2(r2(tot)-pg),0),cred=bq?Math.max(r2(pg-r2(tot)),0):0,CC='#b26a00';
     return `<div class="pgB ${pend>0.004?'pgPend':'pgOk'}"><div class="pgH"><span>${nome} - <b style="color:${pend>0.004?'var(--err)':cred>0.004?CC:'var(--ok)'}">${pend>0.004?'À PAGAR':cred>0.004?'CRÉDITO DO PARCEIRO':(bq&&!ps.length?'QUITADO':'PAGO')}</b></span><b style="color:${pend>0.004?'var(--err)':cred>0.004?CC:'var(--ok)'}">${R$(pend>0.004?pend:cred>0.004?cred:pg)}</b></div>

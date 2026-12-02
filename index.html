@@ -159,7 +159,14 @@ a{color:var(--accent)}
 <style id="fjkMaiusc">/* tudo do app em LETRA MAIÚSCULA, com letras um pouco menores (proporção) */
 body,body *{text-transform:uppercase!important}::placeholder{text-transform:uppercase}
 html{font-size:14.5px}body{font-size:15px!important}
-.topoTxt .sub,.topo .sub{font-size:.68rem!important;letter-spacing:0!important}.fLbl{font-size:.6rem!important;letter-spacing:0!important;word-break:normal!important;overflow-wrap:normal!important}.gBtV,.gBtC{font-size:.72rem!important;padding-left:6px!important;padding-right:6px!important;white-space:normal!important}
+.topoTxt .sub,.topo .sub{font-size:.6rem!important;letter-spacing:0!important}.fLbl{font-size:.6rem!important;letter-spacing:0!important;word-break:normal!important;overflow-wrap:normal!important}.gBtV,.gBtC{font-size:.72rem!important;padding-left:6px!important;padding-right:6px!important;white-space:normal!important}
+.tiles>a,.tiles>button,.tTiles>button,.gTiles>button,.gTiles>a{letter-spacing:.04em}
+.tiles>*>span:not(.gIc),.tTiles>*>span:not(.gIc),.gTiles>*>span:not(.gIc),.tiles>* .tPvRl,.tTiles>* .tPvRl{font-size:13.5px!important;letter-spacing:.04em}
+.tiles .gIc,.tTiles .gIc,.gTiles .gIc{font-size:27px!important}
+button.grande,html body #inicio button.grande,html body #btnModoExec,html body #btnModoVer,html body #btnModoGest,html body #btnRelDia{font-size:16.5px!important;padding-top:20px!important;padding-bottom:20px!important}
+.xlsAz{font-size:12px!important}.btVerm{font-size:13px!important}p.note{font-size:11.5px}
+input[type=text],input:not([type]),input[type=search],textarea{font-size:16px!important}
+html body button.gBtV,html body button.gBtC{font-size:10.5px!important;padding:4px 5px!important;letter-spacing:0!important}html body button.xlsAz{font-size:11px!important;letter-spacing:0!important;padding-left:4px!important;padding-right:4px!important}
 </style>
 <script>/* tudo que se digita fica em LETRA MAIÚSCULA */document.addEventListener('input',function(e){var t=e.target;if(!t||!(t.tagName==='TEXTAREA'||(t.tagName==='INPUT'&&/^(text|search|)$/i.test(t.type||''))))return;var v=t.value,u=v.toLocaleUpperCase('pt-BR');if(v===u)return;var s=null,f=null;try{s=t.selectionStart;f=t.selectionEnd}catch(x){}t.value=u;try{if(s!=null)t.setSelectionRange(s,f)}catch(x){}},true);</script>
 </head>
@@ -201,7 +208,7 @@ let FILA=[];try{FILA=JSON.parse(localStorage.getItem(LS+'_fila'))||[]}catch(e){}
 const api=()=>{try{return localStorage.getItem(LS+'_url')||API_URL}catch(e){return API_URL}};
 let enviando=false,online=null;
 function salvarFila(){try{localStorage.setItem(LS+'_fila',JSON.stringify(FILA))}catch(e){}}
-const APP_VERSAO='65';
+const APP_VERSAO='66';
 function status(){const e=$('#st');if(!e)return;e.className='nuvem';e.hidden=false;
   const u=DB.ultSync?new Date(DB.ultSync):null;
   $('#hoje').textContent=(u?`Atualizado ${u.toLocaleDateString('pt-BR',{day:'2-digit',month:'2-digit'})} às ${u.toLocaleTimeString('pt-BR',{hour:'2-digit',minute:'2-digit'})}`:'Sem sincronizar')+' – v'+APP_VERSAO;

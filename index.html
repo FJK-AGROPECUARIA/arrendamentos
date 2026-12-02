@@ -156,6 +156,12 @@ tr.tot td{font-weight:800;background:var(--chip);border-bottom:0}
 .gHoje{display:inline-block;margin-top:6px;border:0;border-radius:8px;background:#2e7d32;color:#fff;font:inherit;font-size:.8rem;font-weight:700;padding:4px 12px;cursor:pointer}
 a{color:var(--accent)}
 </style>
+<style id="fjkMaiusc">/* tudo do app em LETRA MAIÚSCULA, com letras um pouco menores (proporção) */
+body,body *{text-transform:uppercase!important}::placeholder{text-transform:uppercase}
+html{font-size:14.5px}body{font-size:15px!important}
+.topoTxt .sub,.topo .sub{font-size:.68rem!important;letter-spacing:0!important}.fLbl{font-size:.6rem!important;letter-spacing:0!important;word-break:normal!important;overflow-wrap:normal!important}.gBtV,.gBtC{font-size:.72rem!important;padding-left:6px!important;padding-right:6px!important;white-space:normal!important}
+</style>
+<script>/* tudo que se digita fica em LETRA MAIÚSCULA */document.addEventListener('input',function(e){var t=e.target;if(!t||!(t.tagName==='TEXTAREA'||(t.tagName==='INPUT'&&/^(text|search|)$/i.test(t.type||''))))return;var v=t.value,u=v.toLocaleUpperCase('pt-BR');if(v===u)return;var s=null,f=null;try{s=t.selectionStart;f=t.selectionEnd}catch(x){}t.value=u;try{if(s!=null)t.setSelectionRange(s,f)}catch(x){}},true);</script>
 </head>
 <body>
 <header class="topo">
@@ -195,7 +201,7 @@ let FILA=[];try{FILA=JSON.parse(localStorage.getItem(LS+'_fila'))||[]}catch(e){}
 const api=()=>{try{return localStorage.getItem(LS+'_url')||API_URL}catch(e){return API_URL}};
 let enviando=false,online=null;
 function salvarFila(){try{localStorage.setItem(LS+'_fila',JSON.stringify(FILA))}catch(e){}}
-const APP_VERSAO='64';
+const APP_VERSAO='65';
 function status(){const e=$('#st');if(!e)return;e.className='nuvem';e.hidden=false;
   const u=DB.ultSync?new Date(DB.ultSync):null;
   $('#hoje').textContent=(u?`Atualizado ${u.toLocaleDateString('pt-BR',{day:'2-digit',month:'2-digit'})} às ${u.toLocaleTimeString('pt-BR',{hour:'2-digit',minute:'2-digit'})}`:'Sem sincronizar')+' – v'+APP_VERSAO;

@@ -5,6 +5,6 @@ self.addEventListener('activate',e=>{e.waitUntil(caches.keys().then(k=>Promise.a
 self.addEventListener('fetch',e=>{
   const req=e.request;if(req.method!=='GET')return;
   const url=new URL(req.url);if(url.origin!==location.origin)return; // Google Script vai direto
-  e.respondWith(fetch(new Request(req.url,{cache:'no-cache'})).then(res=>{if(res.ok){const cp=res.clone();caches.open(CACHE).then(c=>c.put(req,cp));}return res;})
+  e.respondWith(fetch(new Request(req.url,{cache:'no-cache'})).then(res=>{if(res.ok&&!url.search){const cp=res.clone();caches.open(CACHE).then(c=>c.put(req,cp));} /* conferência de versão (?t=...) não é guardada: não acumula cópias */return res;})
     .catch(()=>caches.match(req,{ignoreSearch:true}).then(r=>r||caches.match('./index.html'))));
 });

@@ -208,7 +208,7 @@ let FILA=[];try{FILA=JSON.parse(localStorage.getItem(LS+'_fila'))||[]}catch(e){}
 const api=()=>{try{return localStorage.getItem(LS+'_url')||API_URL}catch(e){return API_URL}};
 let enviando=false,online=null;
 function salvarFila(){try{localStorage.setItem(LS+'_fila',JSON.stringify(FILA))}catch(e){}}
-const APP_VERSAO='82';
+const APP_VERSAO='83';
 function status(){const e=$('#st');if(!e)return;e.className='nuvem';e.hidden=false;
   const u=DB.ultSync?new Date(DB.ultSync):null;
   $('#hoje').textContent=(u?`Atualizado ${u.toLocaleDateString('pt-BR',{day:'2-digit',month:'2-digit'})} às ${u.toLocaleTimeString('pt-BR',{hour:'2-digit',minute:'2-digit'})}`:'Sem sincronizar')+' – v'+APP_VERSAO;
@@ -582,7 +582,7 @@ function imgFatura(arrId,ym){const a=arrDe(arrId),[Y,M]=ym.split('-').map(Number
     T(c,t,M0+10,y+22,f,Tt?(cor[cr]||'#1f2937'):(cr==='m'?'#6b7280':'#1f2937'));T(c,(v<0?'− ':'')+R$(Math.abs(v)),W-M0-10,y+22,f,cor[cr]||'#1f2937','right');if(!Tt)lin(c,y+44)}));tgt=R;{const hb=RL.reduce((s,r)=>s+r[0],0);ad(hb+16,(c,y)=>{const bx=()=>{c.beginPath();if(c.roundRect)c.roundRect(M0,y,W-2*M0,hb,10);else c.rect(M0,y,W-2*M0,hb)};c.save();bx();c.clip();let yy=y;RL.forEach(([h,fn])=>{fn(c,yy);yy+=h});c.restore();bx();c.strokeStyle='#b9b0a6';c.lineWidth=2;c.stroke();c.lineWidth=1})}});
   const H=128+R.reduce((s,r)=>s+r[0],0)+40,cv=document.createElement('canvas');cv.width=W*k;cv.height=H*k;const c=cv.getContext('2d');c.scale(k,k);c.textBaseline='middle';
   c.fillStyle='#fff';c.fillRect(0,0,W,H);c.fillStyle='#5a3618';c.fillRect(0,0,W,96);c.fillStyle='#a7bc09';c.fillRect(0,96,W,6);
-  T(c,'FATURA DO MÊS · '+mm,M0,36,'700 30px','#fff');T(c,U(a.nome)+(a.cidade?' - '+U(a.cidade):''),M0,72,'600 22px','#fff');
+  {const t1=U(a.nome)+(a.cidade?' - '+U(a.cidade):''),t2='FATURA DO MÊS · '+mm;let fs=30;c.font='700 '+fs+'px '+FN;while(fs>18&&c.measureText(t1).width+c.measureText(t2).width>W-2*M0-30){fs--;c.font='700 '+fs+'px '+FN}T(c,t1,M0,48,'700 '+fs+'px','#fff');T(c,t2,W-M0,48,'700 '+fs+'px','#fff','right')}
   let y=122;R.forEach(([h,fn])=>{fn(c,y);y+=h});T(c,'FJK AGROPECUÁRIA · GERADO EM '+fmtD(hoje()),M0,H-22,'500 13px','#9ca3af');return cv}
 async function fotoFatura(arrId,ym){try{const a=arrDe(arrId),cv=imgFatura(arrId,ym),b=await new Promise(k=>cv.toBlob(k,'image/png'));
   await salvarOuEnviar([b],['FJK - Fatura '+ym.slice(5)+'-'+ym.slice(0,4)+' - '+a.nome+'.png'],'image/png')}catch(e){toast('Não consegui gerar a foto')}}

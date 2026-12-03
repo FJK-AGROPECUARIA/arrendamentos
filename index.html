@@ -208,7 +208,7 @@ let FILA=[];try{FILA=JSON.parse(localStorage.getItem(LS+'_fila'))||[]}catch(e){}
 const api=()=>{try{return localStorage.getItem(LS+'_url')||API_URL}catch(e){return API_URL}};
 let enviando=false,online=null;
 function salvarFila(){try{localStorage.setItem(LS+'_fila',JSON.stringify(FILA))}catch(e){}}
-const APP_VERSAO='67';
+const APP_VERSAO='68';
 function status(){const e=$('#st');if(!e)return;e.className='nuvem';e.hidden=false;
   const u=DB.ultSync?new Date(DB.ultSync):null;
   $('#hoje').textContent=(u?`Atualizado ${u.toLocaleDateString('pt-BR',{day:'2-digit',month:'2-digit'})} às ${u.toLocaleTimeString('pt-BR',{hour:'2-digit',minute:'2-digit'})}`:'Sem sincronizar')+' – v'+APP_VERSAO;
@@ -504,7 +504,7 @@ function faturas(){syncProvisoes();
       const rows=fs.map(x=>{ta+=x.valor;sa+=x.salario;return `<tr><td>${catLote(x.l)||x.l.nome}<br><span class="mut">${x.l.prop} · ${R$(x.l.valorCab)}/cab</span></td><td class="n">${x.cabIni}</td><td class="n">${x.ent?'+'+x.ent:''}${x.ent&&x.sai?'<br>':''}${x.sai?'−'+x.sai:''}</td><td class="n">${N(x.cd/30)}</td><td class="n"><b>${R$(x.valor)}</b></td></tr>`}).join('');
       const taC=ta,saC=sa,ajP=ajDe(a.id,ym,'P'),ajS=ajDe(a.id,ym,'S');if(ajP)ta=+ajP.valor;if(ajS)sa=+ajS.valor;
       tg+=ta;ts+=sa;pdP+=Math.max(r2(r2(ta)-pagoQ(a.id,ym,'P')),0);pdS+=Math.max(r2(r2(sa)-pagoQ(a.id,ym,'S')),0);
-      html+=`<div class="card fatC"><div class="arr-h"><h3 style="letter-spacing:.02em;color:var(--fg);font-weight:800">${a.nome} - ${a.cidade}</h3></div><div class="scroll"><table class="fat">
+      html+=`<div class="card fatC"><div class="arr-h" style="display:flex;justify-content:space-between;align-items:center;gap:8px"><h3 style="letter-spacing:.02em;color:var(--fg);font-weight:800">${a.nome} - ${a.cidade}</h3><button type="button" class="bt sec" title="Foto do cálculo da fatura" style="width:auto;flex:0 0 auto;margin:0;padding:6px 10px;font-size:.78rem;background:#fff;color:#6e4423;border:2px solid #6e4423" onclick="fotoFatura('${a.id}','${ym}')">📷 FOTO</button></div><div class="scroll"><table class="fat">
       <tr><th>Lote</th><th class="n">Início</th><th class="n">Mov.</th><th class="n">Cab.</th><th class="n">Valor</th></tr>${rows}
 
 
@@ -548,6 +548,43 @@ function infoCompl(arrId,ym,tp){const a=arrDe(arrId),[Y,M]=ym.split('-').map(Num
   <div class="btRow" style="grid-template-columns:1fr"><button class="bt sec" id="icOk" style="background:#fff;color:#6e4423;border:2px solid #6e4423">◀ Voltar</button></div></div>`;
   const ovf=document.body.style.overflow;document.body.style.overflow='hidden';const fecha=()=>{m.remove();document.body.style.overflow=ovf};
   document.body.appendChild(m);m.querySelector('#icOk').onclick=fecha;m.querySelector('#icX').onclick=fecha;m.addEventListener('click',e=>{if(e.target===m)fecha()})}
+/* foto do cálculo da fatura do mês (para enviar ao parceiro) */
+function imgFatura(arrId,ym){const a=arrDe(arrId),[Y,M]=ym.split('-').map(Number),mm=String(M).padStart(2,'0')+'/'+Y;
+  const F=calcFatura(ym).filter(x=>x.l.arrId===arrId),U=t=>String(t==null?'':t).toUpperCase();
+  const blocos=[['P','ALUGUEL DO MÊS']].concat(F.some(x=>x.salario>0)||ajDe(arrId,ym,'S')?[['S','SALÁRIO DO MÊS']]:[]).map(([tp,nome])=>{
+    const L=[],calc=r2(F.reduce((s,x)=>s+(tp==='S'?x.salario:x.valor),0)),aj=ajDe(arrId,ym,tp),tot=totMes(arrId,ym,tp);
+    L.push([nome+(aj?' (VALOR AJUSTADO)':''),tot,'b']);if(aj&&r2(+aj.valor)!==calc)L.push(['VALOR CALCULADO PELOS LOTES',calc,'m']);
+    const bq=baseQ(arrId,ym,tp),ca=credAnt(arrId,ym,tp);if(bq)L.push(['(−) QUITADO NA PLANILHA ANTERIOR',-bq,'g']);
+    if(ca)L.push(['(−) CRÉDITO DO MÊS ANTERIOR ('+ymAnt(ym).slice(5)+'/'+ymAnt(ym).slice(0,4)+')',-ca,'o']);
+    pagosDe(arrId,ym,tp).forEach(p=>L.push(['(−) PAGO EM '+fmtD(p.data)+(p.conta?' · '+U(p.conta):''),-r2(+p.valor),'g']));
+    const res=r2(tot-pagoQ(arrId,ym,tp));L.push([res>0.004?'TOTAL À PAGAR':res<-0.004?'CRÉDITO DO PARCEIRO (DESCONTADO NO MÊS SEGUINTE)':'QUITADO',Math.abs(res),res>0.004?'r':res<-0.004?'o':'g','T']);return L});
+  const lotes=DB.lotes.filter(l=>l.arrId===arrId),fimM=ym+'-'+String(new Date(Y,M,0).getDate()).padStart(2,'0'),NOME={ENTRADA:'ENTRADA',SAIDA:'SAÍDA',MORTE:'MORTE',TRANSF:'TRANSFERÊNCIA'},MV=[];
+  DB.movs.filter(m=>m.data>=ym+'-01'&&m.data<=fimM).sort((x,z)=>x.data.localeCompare(z.data)).forEach(m=>lotes.forEach(l=>{const e=efeito(m,l.id);if(e)MV.push([fmtD(m.data).slice(0,5),(NOME[m.tipo]||U(m.tipo))+(m.subtipo?' · '+U(m.subtipo):''),U(catLote(l)||l.nome)+' · '+U(l.prop||''),e])}));
+  const M0=30,cols=[['LOTE',300,'l'],['R$/CAB',130,'c'],['INÍCIO',100,'c'],['MOV.',110,'c'],['CAB. MÉDIA',130,'c'],['VALOR',170,'r']];
+  const W=M0*2+cols.reduce((s,c)=>s+c[1],0),RH=58,nL=blocos.reduce((s,b)=>s+b.length,0);
+  const H=128+24+40+RH*F.length+62+(MV.length?30+MV.length*34+16:0)+blocos.length*20+nL*44+50;const k=2,cv=document.createElement('canvas');cv.width=W*k;cv.height=H*k;
+  const c=cv.getContext('2d');c.scale(k,k);const FN='-apple-system,"Segoe UI",Roboto,Arial,sans-serif';c.textBaseline='middle';
+  c.fillStyle='#fff';c.fillRect(0,0,W,H);c.fillStyle='#5a3618';c.fillRect(0,0,W,96);c.fillStyle='#a7bc09';c.fillRect(0,96,W,6);
+  c.fillStyle='#fff';c.font='700 30px '+FN;c.fillText('FATURA DO MÊS · '+mm,M0,36);c.font='600 22px '+FN;c.fillText(U(a.nome)+(a.cidade?' - '+U(a.cidade):''),M0,72);
+  let y=128;const px=(i,al)=>{let x=M0;for(let j=0;j<i;j++)x+=cols[j][1];const w=cols[i][1];return al==='l'?x+10:al==='c'?x+w/2:x+w-10};
+  c.font='700 16px '+FN;c.fillStyle='#5d6b7a';c.fillText('LOTES DO PARCEIRO NO MÊS',M0,y);y+=24;
+  c.fillStyle='#f1e8de';c.fillRect(M0,y,W-2*M0,40);c.fillStyle='#3d2a18';c.font='700 15px '+FN;
+  cols.forEach((cl,i)=>{c.textAlign=cl[2]==='l'?'left':cl[2]==='c'?'center':'right';c.fillText(cl[0],px(i,cl[2]),y+20)});y+=40;
+  F.forEach((x,ri)=>{if(ri%2){c.fillStyle='#faf7f3';c.fillRect(M0,y,W-2*M0,RH)}c.textAlign='left';c.fillStyle='#1f2937';c.font='600 17px '+FN;
+    c.fillText(U(catLote(x.l)||x.l.nome),px(0,'l'),y+20);c.fillStyle='#6b7280';c.font='500 14px '+FN;c.fillText(U(x.l.prop||''),px(0,'l'),y+42);
+    const v=[R$(x.l.valorCab||0),String(x.cabIni),(x.ent?'+'+x.ent:'')+(x.ent&&x.sai?' ':'')+(x.sai?'−'+x.sai:''),N(x.cd/30),R$(x.valor)];
+    c.font='500 17px '+FN;c.fillStyle='#1f2937';v.forEach((t,i)=>{const cl=cols[i+1];c.textAlign=cl[2]==='c'?'center':'right';if(i===4)c.font='700 17px '+FN;c.fillText(t,px(i+1,cl[2]),y+RH/2)});
+    c.strokeStyle='#ece3d9';c.beginPath();c.moveTo(M0,y+RH);c.lineTo(W-M0,y+RH);c.stroke();y+=RH});
+  c.textAlign='left';c.fillStyle='#6b7280';c.font='500 14px '+FN;c.fillText('CAB. MÉDIA = SOMA DAS CABEÇAS DE CADA DIA DO MÊS ÷ 30. VALOR = CAB. MÉDIA × R$/CAB.',M0,y+24);y+=62;
+  if(MV.length){c.textAlign='left';c.font='700 16px '+FN;c.fillStyle='#5d6b7a';c.fillText('MOVIMENTOS DO MÊS',M0,y);y+=22;
+    MV.forEach(([d,t,l,e])=>{c.textAlign='left';c.font='500 16px '+FN;c.fillStyle='#1f2937';c.fillText(d+'   '+t+'   '+l,M0+10,y+17);c.textAlign='right';c.font='700 16px '+FN;c.fillStyle=e>0?'#2e7d32':'#c62828';c.fillText((e>0?'+':'−')+Math.abs(e)+' CAB.',W-M0-10,y+17);y+=34});y+=16}
+  const cor={b:'#1f2937',m:'#6b7280',g:'#2e7d32',o:'#b26a00',r:'#c62828'};
+  blocos.forEach(L=>{L.forEach(([t,v,cr,T])=>{if(T){c.fillStyle='#f1e8de';c.fillRect(M0,y,W-2*M0,44)}c.fillStyle=cor[cr]||'#1f2937';c.font=(cr==='b'||T?'700 ':'500 ')+'18px '+FN;
+    c.textAlign='left';c.fillText(t,M0+10,y+22);c.textAlign='right';c.fillText((v<0?'− ':'')+R$(Math.abs(v)),W-M0-10,y+22);
+    if(!T){c.strokeStyle='#ece3d9';c.beginPath();c.moveTo(M0,y+44);c.lineTo(W-M0,y+44);c.stroke()}y+=44});y+=20});
+  c.textAlign='left';c.fillStyle='#9ca3af';c.font='500 13px '+FN;c.fillText('FJK AGROPECUÁRIA · GERADO EM '+fmtD(hoje()),M0,H-24);return cv}
+async function fotoFatura(arrId,ym){try{const a=arrDe(arrId),cv=imgFatura(arrId,ym),b=await new Promise(k=>cv.toBlob(k,'image/png'));
+  await salvarOuEnviar([b],['FJK - Fatura '+ym.slice(5)+'-'+ym.slice(0,4)+' - '+a.nome+'.png'],'image/png')}catch(e){toast('Não consegui gerar a foto')}}
 function pagBloco(a,ym,ta,sa,taC,saC,ajP,ajS){
   const bloco=(nome,tot,tp,calc,aj)=>{if(quitado(ym))return `<div class="pgB"><div class="pgH"><span>${nome} - <b style="color:var(--ok)">QUITADO</b></span><b style="color:var(--ok)">${R$(tot)}</b></div></div>`;const ps=pagosDe(a.id,ym,tp),bq=baseQ(a.id,ym,tp),ca=credAnt(a.id,ym,tp),pg=r2(somaP(ps)+bq+ca),pend=Math.max(r2(r2(tot)-pg),0),cred=(bq||ca)?Math.max(r2(pg-r2(tot)),0):0,CC='#b26a00';
     return `<div class="pgB ${pend>0.004?'pgPend':'pgOk'}"><div class="pgH"><span>${nome} - <b style="color:${pend>0.004?'var(--err)':cred>0.004?CC:'var(--ok)'}">${pend>0.004?'À PAGAR':cred>0.004?'CRÉDITO DO PARCEIRO':(bq&&!ps.length?'QUITADO':'PAGO')}</b></span><b style="color:${pend>0.004?'var(--err)':cred>0.004?CC:'var(--ok)'}">${R$(pend>0.004?pend:cred>0.004?cred:pg)}</b></div>

@@ -208,7 +208,7 @@ let FILA=[];try{FILA=JSON.parse(localStorage.getItem(LS+'_fila'))||[]}catch(e){}
 const api=()=>{try{return localStorage.getItem(LS+'_url')||API_URL}catch(e){return API_URL}};
 let enviando=false,online=null;
 function salvarFila(){try{localStorage.setItem(LS+'_fila',JSON.stringify(FILA))}catch(e){}}
-const APP_VERSAO='70';
+const APP_VERSAO='71';
 function status(){const e=$('#st');if(!e)return;e.className='nuvem';e.hidden=false;
   const u=DB.ultSync?new Date(DB.ultSync):null;
   $('#hoje').textContent=(u?`Atualizado ${u.toLocaleDateString('pt-BR',{day:'2-digit',month:'2-digit'})} às ${u.toLocaleTimeString('pt-BR',{hour:'2-digit',minute:'2-digit'})}`:'Sem sincronizar')+' – v'+APP_VERSAO;
@@ -571,8 +571,8 @@ function imgFatura(arrId,ym){const a=arrDe(arrId),[Y,M]=ym.split('-').map(Number
     ad(44,(c,y)=>{c.fillStyle='#faf3ea';c.fillRect(M0,y+6,W-2*M0,38);T(c,U(catLote(x.l)||x.l.nome)+(x.l.prop?' · '+U(x.l.prop):''),M0+10,y+25,'700 17px','#5a3618');T(c,R$(vc)+' POR CABEÇA/MÊS',W-M0-10,y+25,'600 15px','#5a3618','right')});
     if(x.cabIni)linha('01/'+M2,'CABEÇAS NO INÍCIO DO MÊS',String(x.cabIni),30,r2(x.cabIni*vc));
     DB.movs.filter(m=>m.data>=ym+'-01'&&m.data<=fim).sort((p,q)=>p.data.localeCompare(q.data)).forEach(m=>{const e=efeito(m,x.l.id);if(!e)return;const di=ult-(+m.data.slice(8));
-      linha(fmtD(m.data).slice(0,5),(NOME[m.tipo]||U(m.tipo))+(m.subtipo?' · '+U(m.subtipo):'')+(e>0?' (ENTROU)':' (SAIU)'),(e>0?'+':'−')+Math.abs(e),di,r2(e*di*vc/30),e>0?cor.g:cor.r)});
-    ad(48,(c,y)=>{T(c,'TOTAL DO LOTE · CAB. MÉDIA '+N(x.cd/30),M0+10,y+24,'700 16px','#1f2937');T(c,R$(x.valor),W-M0-10,y+24,'700 17px','#1f2937','right')})});
+      linha(fmtD(m.data).slice(0,5),m.tipo==='TRANSF'?'TRANSFERÊNCIA - '+(e>0?'ENTRADA':'SAÍDA'):(NOME[m.tipo]||U(m.tipo))+(m.subtipo&&U(m.subtipo)!==(NOME[m.tipo]||U(m.tipo))?' - '+U(m.subtipo):''),(e>0?'+':'−')+Math.abs(e),di,r2(e*di*vc/30),e>0?cor.g:cor.r)});
+    ad(48,(c,y)=>{T(c,'TOTAL DO LOTE',M0+10,y+24,'700 16px','#1f2937');T(c,R$(x.valor),W-M0-10,y+24,'700 17px','#1f2937','right')})});
   ad(64,(c,y)=>{T(c,'CONTA: QTD × DIAS × R$/CAB ÷ 30. AS CABEÇAS DO INÍCIO DO MÊS CONTAM 30 DIAS.',M0,y+20,'500 14px','#6b7280');
     T(c,'ENTRADA SOMA (+); SAÍDA, MORTE E TRANSFERÊNCIA DESCONTAM (−) OS DIAS QUE FALTAVAM ATÉ O FIM DO MÊS.',M0,y+42,'500 14px','#6b7280')});
   ad(36,(c,y)=>T(c,'RESUMO DA FATURA',M0,y+18,'700 16px','#5d6b7a'));

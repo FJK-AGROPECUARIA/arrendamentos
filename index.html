@@ -208,7 +208,7 @@ let FILA=[];try{FILA=JSON.parse(localStorage.getItem(LS+'_fila'))||[]}catch(e){}
 const api=()=>{try{return localStorage.getItem(LS+'_url')||API_URL}catch(e){return API_URL}};
 let enviando=false,online=null;
 function salvarFila(){try{localStorage.setItem(LS+'_fila',JSON.stringify(FILA))}catch(e){}}
-const APP_VERSAO='75';
+const APP_VERSAO='76';
 function status(){const e=$('#st');if(!e)return;e.className='nuvem';e.hidden=false;
   const u=DB.ultSync?new Date(DB.ultSync):null;
   $('#hoje').textContent=(u?`Atualizado ${u.toLocaleDateString('pt-BR',{day:'2-digit',month:'2-digit'})} às ${u.toLocaleTimeString('pt-BR',{hour:'2-digit',minute:'2-digit'})}`:'Sem sincronizar')+' – v'+APP_VERSAO;
@@ -553,7 +553,7 @@ function infoCompl(arrId,ym,tp){const a=arrDe(arrId),[Y,M]=ym.split('-').map(Num
 /* foto do cálculo da fatura do mês (para enviar ao parceiro) */
 function imgFatura(arrId,ym){const a=arrDe(arrId),[Y,M]=ym.split('-').map(Number),M2=String(M).padStart(2,'0'),mm=M2+'/'+Y,ult=new Date(Y,M,0).getDate(),fim=ym+'-'+String(ult).padStart(2,'0');
   const F=calcFatura(ym).filter(x=>x.l.arrId===arrId),U=t=>String(t==null?'':t).toUpperCase(),NOME={ENTRADA:'ENTRADA',SAIDA:'SAÍDA',MORTE:'MORTE',TRANSF:'TRANSFERÊNCIA'};
-  const blocos=[['P','ALUGUEL DO MÊS']].concat(F.some(x=>x.salario>0)||ajDe(arrId,ym,'S')?[['S','SALÁRIO DO MÊS']]:[]).map(([tp,nome])=>{
+  const blocos=[['P','ALUGUEL TOTAL DO MÊS']].concat(F.some(x=>x.salario>0)||ajDe(arrId,ym,'S')?[['S','SALÁRIO TOTAL DO MÊS']]:[]).map(([tp,nome])=>{
     const L=[],calc=r2(F.reduce((s,x)=>s+(tp==='S'?x.salario:x.valor),0)),aj=ajDe(arrId,ym,tp),tot=totMes(arrId,ym,tp);
     L.push([nome+(aj?' (VALOR AJUSTADO)':''),tot,'b']);if(aj&&r2(+aj.valor)!==calc)L.push(['VALOR CALCULADO PELOS LOTES',calc,'m']);
     if(tp==='S'&&!aj)F.filter(x=>x.salario>0).forEach(x=>L.push(['SALÁRIO · '+U(catLote(x.l)||x.l.nome)+' · '+U(x.l.prop||''),x.salario,'m']));
@@ -570,15 +570,16 @@ function imgFatura(arrId,ym){const a=arrDe(arrId),[Y,M]=ym.split('-').map(Number
   const linha=(d,t,q,di,v,qc)=>ad(44,(c,y)=>{T(c,d,px(0,'c'),y+22,'500 16px','#1f2937','center');let s=16;c.font='500 '+s+'px '+FN;while(c.measureText(t).width>405&&s>10){s--;c.font='500 '+s+'px '+FN}T(c,t,px(1,'l'),y+22,'500 '+s+'px','#1f2937');T(c,q,px(2,'c'),y+22,'700 16px',qc||'#1f2937','center');
     T(c,String(di),px(3,'c'),y+22,'500 16px','#1f2937','center');T(c,(v<0?'− ':'+ ')+R$(Math.abs(v)),px(4,'r'),y+22,'700 16px',v<0?cor.r:cor.g,'right');lin(c,y+44)});
   F.forEach(x=>{const vc=+(x.l.valorCab||0),LR=[];tgt=LR;
-    ad(44,(c,y)=>{c.fillStyle='#faf3ea';c.fillRect(M0,y,W-2*M0,44);T(c,U(catLote(x.l)||x.l.nome)+(x.l.prop?' · '+U(x.l.prop):''),M0+12,y+22,'700 17px','#5a3618');T(c,R$(vc)+' POR CABEÇA/MÊS',W-M0-12,y+22,'600 15px','#5a3618','right')});cab();
+    ad(44,(c,y)=>{c.fillStyle='#6e4423';c.fillRect(M0,y,W-2*M0,44);T(c,U(catLote(x.l)||x.l.nome)+(x.l.prop?' · '+U(x.l.prop):''),M0+12,y+22,'700 17px','#fff');T(c,R$(vc)+' POR CABEÇA/MÊS',W-M0-12,y+22,'600 15px','#fff','right')});cab();
     if(x.cabIni)linha('01/'+M2,'CABEÇAS NO INÍCIO DO MÊS',String(x.cabIni),30,r2(x.cabIni*vc));
     DB.movs.filter(m=>m.data>=ym+'-01'&&m.data<=fim).sort((p,q)=>p.data.localeCompare(q.data)).forEach(m=>{const e=efeito(m,x.l.id);if(!e)return;const di=diasMov(e,+m.data.slice(8),ult);
       linha(fmtD(m.data).slice(0,5),m.tipo==='TRANSF'?'TRANSFERÊNCIA - '+(e>0?'ENTRADA':'SAÍDA'):(NOME[m.tipo]||U(m.tipo))+(m.subtipo&&U(m.subtipo)!==(NOME[m.tipo]||U(m.tipo))?' - '+U(m.subtipo):''),(e>0?'+':'−')+Math.abs(e),di,r2(e*di*vc/30),e>0?cor.g:cor.r)});
     ad(48,(c,y)=>{T(c,'TOTAL DO LOTE',M0+10,y+24,'700 16px','#1f2937');T(c,R$(x.valor),W-M0-10,y+24,'700 17px','#1f2937','right')});
     tgt=R;const hb=LR.reduce((s,r)=>s+r[0],0);ad(hb+16,(c,y)=>{const bx=()=>{c.beginPath();if(c.roundRect)c.roundRect(M0,y,W-2*M0,hb,10);else c.rect(M0,y,W-2*M0,hb)};c.save();bx();c.clip();let yy=y;LR.forEach(([h,fn])=>{fn(c,yy);yy+=h});c.restore();bx();c.strokeStyle='#6e4423';c.lineWidth=2.5;c.stroke();c.lineWidth=1})});
   ad(36,(c,y)=>T(c,'RESUMO DA FATURA',M0,y+18,'700 16px','#5d6b7a'));
-  blocos.forEach(L=>{L.forEach(([t,v,cr,Tt])=>ad(44,(c,y)=>{if(Tt){c.fillStyle='#f1e8de';c.fillRect(M0,y,W-2*M0,44)}const f=(cr==='b'||Tt?'700 ':'500 ')+'18px';
+  const RL=[];tgt=RL;blocos.forEach(L=>{L.forEach(([t,v,cr,Tt])=>ad(44,(c,y)=>{if(Tt){c.fillStyle='#f1e8de';c.fillRect(M0,y,W-2*M0,44)}const f=(cr==='b'||Tt?'700 ':'500 ')+'18px';
     T(c,t,M0+10,y+22,f,cor[cr]||'#1f2937');T(c,(v<0?'− ':'')+R$(Math.abs(v)),W-M0-10,y+22,f,cor[cr]||'#1f2937','right');if(!Tt)lin(c,y+44)}));ad(20,()=>{})});
+  tgt=R;RL.pop();{const hb=RL.reduce((s,r)=>s+r[0],0);ad(hb+16,(c,y)=>{const bx=()=>{c.beginPath();if(c.roundRect)c.roundRect(M0,y,W-2*M0,hb,10);else c.rect(M0,y,W-2*M0,hb)};c.save();bx();c.clip();c.fillStyle='#f4f8e6';c.fillRect(M0,y,W-2*M0,hb);let yy=y;RL.forEach(([h,fn])=>{fn(c,yy);yy+=h});c.restore();bx();c.strokeStyle='#2e7d32';c.lineWidth=3;c.stroke();c.lineWidth=1})}
   const H=128+R.reduce((s,r)=>s+r[0],0)+40,cv=document.createElement('canvas');cv.width=W*k;cv.height=H*k;const c=cv.getContext('2d');c.scale(k,k);c.textBaseline='middle';
   c.fillStyle='#fff';c.fillRect(0,0,W,H);c.fillStyle='#5a3618';c.fillRect(0,0,W,96);c.fillStyle='#a7bc09';c.fillRect(0,96,W,6);
   T(c,'FATURA DO MÊS · '+mm,M0,36,'700 30px','#fff');T(c,U(a.nome)+(a.cidade?' - '+U(a.cidade):''),M0,72,'600 22px','#fff');

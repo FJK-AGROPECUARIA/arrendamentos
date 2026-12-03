@@ -208,7 +208,7 @@ let FILA=[];try{FILA=JSON.parse(localStorage.getItem(LS+'_fila'))||[]}catch(e){}
 const api=()=>{try{return localStorage.getItem(LS+'_url')||API_URL}catch(e){return API_URL}};
 let enviando=false,online=null;
 function salvarFila(){try{localStorage.setItem(LS+'_fila',JSON.stringify(FILA))}catch(e){}}
-const APP_VERSAO='81';
+const APP_VERSAO='82';
 function status(){const e=$('#st');if(!e)return;e.className='nuvem';e.hidden=false;
   const u=DB.ultSync?new Date(DB.ultSync):null;
   $('#hoje').textContent=(u?`Atualizado ${u.toLocaleDateString('pt-BR',{day:'2-digit',month:'2-digit'})} às ${u.toLocaleTimeString('pt-BR',{hour:'2-digit',minute:'2-digit'})}`:'Sem sincronizar')+' – v'+APP_VERSAO;
@@ -291,7 +291,7 @@ const somaMes=(k,n)=>{const[y,m]=k.split('-').map(Number);const x=new Date(y,m-1
 function rotDia(d){if(!d)return'Escolher';const[y,m,dd]=d.split('-').map(Number),hj=hoje();const tag=d===hj?'Hoje':d===somaDias(hj,-1)?'Ontem':d===somaDias(hj,1)?'Amanhã':'';
   return `${SEMN[new Date(y,m-1,dd).getDay()]} ${fmtD(d)}${tag?` <i>${tag}</i>`:''}`}
 function rotMes(k){if(!k)return'Escolher';const[y,m]=k.split('-');return `${m}/${y}`}
-function campoData(id,v){return `<div class="gNavData"><button type="button" class="gSeta" data-dn="-1" data-alvo="${id}" aria-label="Dia anterior">◀</button><label class="gDataBox"><span>${rotDia(v)}</span><input type="date" id="${id}" value="${v||''}"></label><button type="button" class="gSeta" data-dn="1" data-alvo="${id}" aria-label="Dia seguinte">▶</button></div><button type="button" class="gHoje" data-hoje="${id}" ${v===hoje()?'hidden':''}>Voltar para hoje</button>`}
+function campoData(id,v){return `<div class="gNavData"><button type="button" class="gSeta" data-dn="-1" data-alvo="${id}" aria-label="Dia anterior">◀</button><label class="gDataBox dataBR"><span>${rotDia(v)}</span><input type="date" id="${id}" value="${v||''}"></label><button type="button" class="gSeta" data-dn="1" data-alvo="${id}" aria-label="Dia seguinte">▶</button></div><button type="button" class="gHoje" data-hoje="${id}" ${v===hoje()?'hidden':''}>Voltar para hoje</button>`}
 function campoMes(id,v){return `<div class="gNavData"><button type="button" class="gSeta" data-mn="-1" data-alvo="${id}" aria-label="Mês anterior">◀</button><label class="gDataBox"><span>${rotMes(v)}</span><input type="month" id="${id}" value="${v||''}"></label><button type="button" class="gSeta" data-mn="1" data-alvo="${id}" aria-label="Mês seguinte">▶</button></div>`}
 function filtroSel(id,lbl,ops,sel){const o=ops.map(([v,t])=>`<option value="${v}" ${String(v)===String(sel)?'selected':''}>${t}</option>`).join('');
   const t=(ops.find(([v])=>String(v)===String(sel))||ops[0]||['',''])[1];
@@ -304,7 +304,7 @@ function syncData(i){const sp=i.closest('.gDataBox').querySelector('span');sp.in
   const h=document.querySelector(`[data-hoje="${i.id}"]`);if(h)h.hidden=i.value===hoje()}
 function mudaData(i,v){i.value=v;syncData(i);i.dispatchEvent(new Event('change',{bubbles:true}))}
 document.addEventListener('click',e=>{const t=e.target;
-  const inp=t.closest&&t.closest('.gDataBox input');if(inp&&inp.showPicker){try{inp.showPicker()}catch(_){}}
+  const inp=t.closest&&t.closest('.gDataBox input');if(inp&&inp.showPicker&&inp.type!=='date'){try{inp.showPicker()}catch(_){}}
   const f=t.closest&&t.closest('[data-fn]');if(f){const sl=document.getElementById(f.dataset.alvo);const ni=sl.selectedIndex+(+f.dataset.fn);if(ni>=0&&ni<sl.options.length){sl.selectedIndex=ni;syncSel(sl);sl.dispatchEvent(new Event('change',{bubbles:true}))}return}
   const b=t.closest&&t.closest('[data-dn],[data-mn],[data-hoje]');if(!b)return;
   const i=document.getElementById(b.dataset.alvo||b.dataset.hoje);if(!i)return;
@@ -823,12 +823,13 @@ function selPicker(sel){if(sel.parentNode.classList.contains('selW'))return;cons
     m.onclick=e=>{const i=e.target.closest('.pkI');if(i){sel.value=i.dataset.v;sel.dispatchEvent(new Event('change',{bubbles:true}))}if(i||e.target===m||e.target.closest('.pkX'))m.remove()};
     const on=m.querySelector('.on');if(on)on.scrollIntoView({block:'center'})}}
 function confirmar(txt,fn){const m=document.createElement('div');m.className='modal';m.innerHTML=`<div class="box"><p><b>${txt}</b></p><div class="row"><button class="bt sec" id="cN">Cancelar</button><button class="bt" id="cS">Confirmar</button></div></div>`;document.body.appendChild(m);m.querySelector('#cN').onclick=()=>m.remove();m.querySelector('#cS').onclick=()=>{m.remove();fn()};return false}
-function pedirSenha(){let p='';const m=document.createElement('div');m.className='modal';
-  m.innerHTML=`<div class="box"><b>Senha da Gestão</b><div class="pin" id="pin"></div><div class="tec">${[1,2,3,4,5,6,7,8,9,'✕',0,'⌫'].map(k=>`<button data-k="${k}">${k}</button>`).join('')}</div></div>`;
-  document.body.appendChild(m);
-  m.onclick=e=>{const k=e.target.dataset&&e.target.dataset.k;if(e.target===m||k==='✕'){m.remove();return}if(k===undefined)return;
-    if(k==='⌫')p=p.slice(0,-1);else p+=k;$('#pin').textContent='•'.repeat(p.length);
-    if(p.length===4){if(p==='0000'){m.remove();go('gestao')}else{p='';$('#pin').textContent='';toast('Senha incorreta')}}}}
+function pedirSenha(){let p='';const fd=document.createElement('div');fd.style.cssText='position:fixed;inset:0;z-index:100001;background:rgba(17,37,61,.55)';
+  const k=document.createElement('div');k.id='tecSen';k.className='on';
+  k.innerHTML=`<div class="tnTit" style="display:flex;justify-content:space-between;align-items:center"><span>Senha da Gestão</span><b id="pin" style="letter-spacing:5px;font-size:18px">○○○○</b></div><div class="tnG">${[1,2,3,4,5,6,7,8,9].map(x=>`<button type="button" data-k="${x}">${x}</button>`).join('')}<button type="button" class="tnCin" data-k="limpar">Limpar</button><button type="button" data-k="0">0</button><button type="button" class="tnCin" data-k="bs">⌫</button></div><div class="tnB"><button type="button" class="tnCan" data-k="cancelar">✕ Cancelar</button><button type="button" class="tnVol" data-k="cancelar">↰ Voltar</button><button type="button" class="tnOk" data-k="ok">✓ Entrar</button></div>`;
+  document.body.append(fd,k);const ovf=document.body.style.overflow;document.body.style.overflow='hidden';
+  const fim=()=>{fd.remove();k.remove();document.body.style.overflow=ovf},pin=()=>{k.querySelector('#pin').textContent='●'.repeat(p.length)+'○'.repeat(Math.max(0,4-p.length))};
+  const tenta=()=>{if(p==='0000'){fim();go('gestao')}else{p='';pin();toast('Senha incorreta')}};
+  fd.onclick=fim;k.onclick=e=>{const b=e.target.closest('button[data-k]');if(!b)return;const x=b.dataset.k;if(x==='cancelar')return fim();if(x==='ok')return tenta();if(x==='bs')p=p.slice(0,-1);else if(x==='limpar')p='';else if(p.length<4)p+=x;pin();if(p.length===4)tenta()}}
 /* ===================== LOCAL / LOTES (arrendamentos e lotes juntos) ===================== */
 let FL={loc:'',prop:'',inat:false};
 function telaLocais(){setTimeout(syncSels);VOLTA=FL.inat?()=>{FL.inat=false;telaLocais()}:null;
@@ -1034,6 +1035,196 @@ if('serviceWorker' in navigator&&location.protocol==='https:'){
   navigator.serviceWorker.addEventListener('controllerchange',()=>{if(!tinha||recarregou)return;recarregou=true;recarregarQuandoPuder('')});
   navigator.serviceWorker.register('sw.js',{updateViaCache:'none'}).then(reg=>{const ver=()=>{if(navigator.onLine)reg.update().catch(()=>{})};
     setInterval(ver,10*60000);document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')ver()});window.addEventListener('online',ver)}).catch(()=>{})}
+</script>
+<script>
+/* padrão FJK (igual ao Gestão FJK/Tratos): teclado numérico do sistema e calendário próprio */
+(function(){const st=document.createElement('style');st.textContent="#tecNum{position:fixed;left:0;right:0;bottom:0;z-index:100002;background:#f4f6f1;border-top:3px solid #a7c232;border-radius:18px 18px 0 0;box-shadow:0 -6px 20px rgba(0,0,0,.18);padding:10px 12px calc(10px + env(safe-area-inset-bottom));display:none;max-width:560px;margin:0 auto}\n#tecNum.on{display:block}\n#tecNum .tnTit{font-weight:800;font-size:15px;color:#1f3d1c;margin:0 4px 8px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}\n#tecNum .tnG{display:grid;grid-template-columns:repeat(3,1fr);gap:7px}\n#tecNum .tnL{display:none;max-width:560px;margin:0 auto;padding:2px 0 4px}\n#tecNum.tnLet .tnL{display:block}\n#tecNum.tnLet .tnG{display:none}\n#tecNum.tnLet{background:#d1d4da;padding-left:3px;padding-right:3px;border-top-color:#d1d4da}\n#tecNum .tnL .kp{display:none}\n#tecNum[data-pg=L] .kp.pL,#tecNum[data-pg=A] .kp.pA,#tecNum[data-pg=S] .kp.pS{display:block}\n#tecNum .tnL .kr{display:flex;gap:6px;margin:0 0 11px}\n#tecNum .tnL .kr.r2{padding:0 calc((100% - 54px) / 20)}\n#tecNum .tnL button{flex:1 1 0;min-width:0;height:44px;padding:0;border:0;border-radius:6px;background:#fff;box-shadow:0 1px 0 #898a8d;font-size:24px;font-weight:400;color:#000;text-transform:none}\n#tecNum .tnL button.kc{background:#abb0ba;font-size:17px}\n#tecNum .tnL button.kw{flex:1.45 1 0}\n#tecNum .tnL button.kx{flex:2.6 1 0}\n#tecNum .tnL button.ksp{flex:5.6 1 0;font-size:16px}\n#tecNum .tnL button.kc.on{background:#fff}\n#tecNum .tnL .r3s button:not(.kw){flex:1.5 1 0}\n#tecNum .tnL button.pr{background:#abb0ba}\n#tecNum .tnL button.kc.pr{background:#fff}\n#tecNum.tnLet .tnB{margin-top:2px}\n#tecNum.tnLet .tnAbc{display:none!important}\n#tecNum.tnLet .tnTit{margin-left:8px;margin-right:8px}\n#tecNum .tnB{display:grid;grid-template-columns:repeat(3,1fr);gap:7px;margin-top:7px}\n#tecNum .tnG,#tecNum .tnB,#tecNum .tnTit{max-width:460px;margin-left:auto;margin-right:auto}\n#tecNum button{height:52px;border-radius:12px;border:1.5px solid #d9e0d4;background:#fff;font-size:24px;font-weight:700;color:#1f3d1c;cursor:pointer;-webkit-user-select:none;user-select:none;touch-action:manipulation}\n#tecNum button.pr{filter:brightness(.88)}\n#tecNum .tnCin{background:#eceff1;font-size:16px}\n#tecNum .tnB button{font-size:15px;font-weight:800;height:48px;white-space:nowrap;padding:0 4px}\n#tecNum .tnCan{background:#c62828;border-color:#c62828;color:#fff}\n#tecNum .tnVol{background:#eceff1;color:#455a64}\n#tecNum .tnVol:disabled{opacity:.45}\n#tecNum .tnOk{background:#2e7d32;border-color:#2e7d32;color:#fff}\n.tnOn #corpo{padding-bottom:calc(var(--tnH,330px) + 20px)!important}\nhtml.tnOn .modal{align-items:flex-start}\nhtml.tnOn .modal .caixa{max-height:calc(100dvh - var(--tnH,330px) - 24px)!important}\n#tecSen{position:fixed;left:0;right:0;bottom:0;z-index:100002;background:#f4f6f1;border-top:3px solid #a7c232;border-radius:18px 18px 0 0;box-shadow:0 -6px 20px rgba(0,0,0,.18);padding:10px 12px calc(10px + env(safe-area-inset-bottom));display:none;max-width:560px;margin:0 auto}\n#tecSen.on{display:block}\n#tecSen .tnTit{font-weight:800;font-size:15px;color:#1f3d1c;margin:0 4px 8px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}\n#tecSen .tnG{display:grid;grid-template-columns:repeat(3,1fr);gap:7px}\n#tecSen .tnL{display:none;max-width:560px;margin:0 auto;padding:2px 0 4px}\n#tecSen.tnLet .tnL{display:block}\n#tecSen.tnLet .tnG{display:none}\n#tecSen.tnLet{background:#d1d4da;padding-left:3px;padding-right:3px;border-top-color:#d1d4da}\n#tecSen .tnL .kp{display:none}\n#tecSen[data-pg=L] .kp.pL,#tecSen[data-pg=A] .kp.pA,#tecSen[data-pg=S] .kp.pS{display:block}\n#tecSen .tnL .kr{display:flex;gap:6px;margin:0 0 11px}\n#tecSen .tnL .kr.r2{padding:0 calc((100% - 54px) / 20)}\n#tecSen .tnL button{flex:1 1 0;min-width:0;height:44px;padding:0;border:0;border-radius:6px;background:#fff;box-shadow:0 1px 0 #898a8d;font-size:24px;font-weight:400;color:#000;text-transform:none}\n#tecSen .tnL button.kc{background:#abb0ba;font-size:17px}\n#tecSen .tnL button.kw{flex:1.45 1 0}\n#tecSen .tnL button.kx{flex:2.6 1 0}\n#tecSen .tnL button.ksp{flex:5.6 1 0;font-size:16px}\n#tecSen .tnL button.kc.on{background:#fff}\n#tecSen .tnL .r3s button:not(.kw){flex:1.5 1 0}\n#tecSen .tnL button.pr{background:#abb0ba}\n#tecSen .tnL button.kc.pr{background:#fff}\n#tecSen.tnLet .tnB{margin-top:2px}\n#tecSen.tnLet .tnAbc{display:none!important}\n#tecSen.tnLet .tnTit{margin-left:8px;margin-right:8px}\n#tecSen .tnB{display:grid;grid-template-columns:repeat(3,1fr);gap:7px;margin-top:7px}\n#tecSen .tnG,#tecSen .tnB,#tecSen .tnTit{max-width:460px;margin-left:auto;margin-right:auto}\n#tecSen button{height:52px;border-radius:12px;border:1.5px solid #d9e0d4;background:#fff;font-size:24px;font-weight:700;color:#1f3d1c;cursor:pointer;-webkit-user-select:none;user-select:none;touch-action:manipulation}\n#tecSen button.pr{filter:brightness(.88)}\n#tecSen .tnCin{background:#eceff1;font-size:16px}\n#tecSen .tnB button{font-size:15px;font-weight:800;height:48px;white-space:nowrap;padding:0 4px}\n#tecSen .tnCan{background:#c62828;border-color:#c62828;color:#fff}\n#tecSen .tnVol{background:#eceff1;color:#455a64}\n#tecSen .tnVol:disabled{opacity:.45}\n#tecSen .tnOk{background:#2e7d32;border-color:#2e7d32;color:#fff}\n.tnOn #corpo{padding-bottom:calc(var(--tnH,330px) + 20px)!important}\nhtml.tnOn .modal{align-items:flex-start}\nhtml.tnOn .modal .caixa{max-height:calc(100dvh - var(--tnH,330px) - 24px)!important}";document.head.appendChild(st)})();
+// teclado numérico próprio no celular (padrão do sistema de tratos): números, Limpar, ⌫, Cancelar, Voltar e OK
+(function(){ if (!(matchMedia('(any-pointer:coarse)').matches || navigator.maxTouchPoints > 0 || 'ontouchstart' in window)) return;
+  const tk = document.createElement('div'); tk.id = 'tecNum'; tk.innerHTML = `<div style="position:relative"><div class="tnTit" style="padding-right:56px"></div><button type="button" data-k="abc" class="tnAbc" title="Digitar letras" style="position:absolute;right:2px;top:-4px;min-height:26px;height:26px;padding:0 9px;border-radius:7px;border:1.5px solid #9aa394;background:#fff;color:#455a64;font-size:11px;font-weight:800;line-height:1">ABC</button></div><div class="tnG">
+    ${[1,2,3,4,5,6,7,8,9].map(n => `<button type="button" data-k="${n}">${n}</button>`).join('')}
+    <button type="button" class="tnCin" data-k="limpar">Limpar</button><button type="button" data-k="0">0</button><button type="button" class="tnCin" data-k="bs">⌫</button></div>
+    <div class="tnL"><div class="kp pL"><div class="kr">${["Q", "W", "E", "R", "T", "Y", "U", "I", "O", "P"].map(l => `<button type="button" data-k="L:${l.replace(/"/g, '&quot;')}"${l === 'C' ? ' data-lp="Ç"' : ''}>${l}</button>`).join('')}</div><div class="kr r2">${["A", "S", "D", "F", "G", "H", "J", "K", "L"].map(l => `<button type="button" data-k="L:${l.replace(/"/g, '&quot;')}"${l === 'C' ? ' data-lp="Ç"' : ''}>${l}</button>`).join('')}</div><div class="kr"><button type="button" class="kc kw" data-k="pgA" title="Acentos e Ç">⇧</button>${["Z", "X", "C", "V", "B", "N", "M"].map(l => `<button type="button" data-k="L:${l.replace(/"/g, '&quot;')}"${l === 'C' ? ' data-lp="Ç"' : ''}>${l}</button>`).join('')}<button type="button" class="kc kw" data-k="bs">⌫</button></div><div class="kr"><button type="button" class="kc kx" data-k="n123">123</button><button type="button" class="ksp" data-k="L: ">espaço</button><button type="button" class="kc kx" data-k="ok">↵</button></div></div><div class="kp pA"><div class="kr">${["Á", "À", "Â", "Ã", "É", "Ê", "Í", "Ó", "Ô", "Õ"].map(l => `<button type="button" data-k="L:${l.replace(/"/g, '&quot;')}"${l === 'C' ? ' data-lp="Ç"' : ''}>${l}</button>`).join('')}</div><div class="kr r2">${["Ú", "Ü", "Ç", "%", "*", "+", "=", "#", "_"].map(l => `<button type="button" data-k="L:${l.replace(/"/g, '&quot;')}"${l === 'C' ? ' data-lp="Ç"' : ''}>${l}</button>`).join('')}</div><div class="kr"><button type="button" class="kc kw on" data-k="pgL">⇧</button>${["[", "]", "{", "}", "<", ">", "|"].map(l => `<button type="button" data-k="L:${l.replace(/"/g, '&quot;')}"${l === 'C' ? ' data-lp="Ç"' : ''}>${l}</button>`).join('')}<button type="button" class="kc kw" data-k="bs">⌫</button></div><div class="kr"><button type="button" class="kc kx" data-k="n123">123</button><button type="button" class="ksp" data-k="L: ">espaço</button><button type="button" class="kc kx" data-k="ok">↵</button></div></div><div class="kp pS"><div class="kr">${["1", "2", "3", "4", "5", "6", "7", "8", "9", "0"].map(l => `<button type="button" data-k="L:${l.replace(/"/g, '&quot;')}"${l === 'C' ? ' data-lp="Ç"' : ''}>${l}</button>`).join('')}</div><div class="kr">${["-", "/", ":", ";", "(", ")", "$", "&", "@", "\""].map(l => `<button type="button" data-k="L:${l.replace(/"/g, '&quot;')}"${l === 'C' ? ' data-lp="Ç"' : ''}>${l}</button>`).join('')}</div><div class="kr r3s"><button type="button" class="kc kw" data-k="pgA">#+=</button>${[".", ",", "?", "!", "'"].map(l => `<button type="button" data-k="L:${l.replace(/"/g, '&quot;')}"${l === 'C' ? ' data-lp="Ç"' : ''}>${l}</button>`).join('')}<button type="button" class="kc kw" data-k="bs">⌫</button></div><div class="kr"><button type="button" class="kc kx" data-k="pgL">ABC</button><button type="button" class="ksp" data-k="L: ">espaço</button><button type="button" class="kc kx" data-k="ok">↵</button></div></div></div>
+    <div class="tnB"><button type="button" class="tnCan" data-k="cancelar">✕ Cancelar</button><button type="button" class="tnVol" data-k="voltar">↰ Voltar</button><button type="button" class="tnOk" data-k="ok">✓ OK</button></div>`;
+  document.body.appendChild(tk);
+  let alvo = null, orig = '';
+  const eNum0 = el => el instanceof HTMLInputElement && !el.readOnly && !el.disabled && el.dataset.tnAbc !== '1' && (el.type === 'number' || /numeric|decimal/.test(el.dataset.tnModo || el.inputMode || el.getAttribute('inputmode') || ''));
+  /* campo de letras (pesquisa, nomes, observação): usa o teclado do próprio aparelho; o teclado do sistema fica só para números */
+  const eTxt = el => false && ((el instanceof HTMLInputElement && ['text', 'search', ''].includes((el.getAttribute('type') || '').toLowerCase())) || el instanceof HTMLTextAreaElement) && !el.readOnly && !el.disabled && el.dataset.tnDev !== '1' && !el.closest('#tecNum') && !/^(email|url|tel)$/.test(el.dataset.tnModo || el.getAttribute('inputmode') || '');
+  const eNum = el => !!el && (eNum0(el) || eTxt(el));
+  // título do teclado: nome do campo e, nos campos de texto (pesquisa), o que está sendo digitado
+  const tnTitulo = () => { const t = tk.querySelector('.tnTit'); if (!t || !alvo) return; const v = alvo.value || '', r = rotulo(alvo) || 'Digite o valor'; t.innerHTML = esc(r) + (v && !eNum0(alvo) ? ': <span style="color:#1565c0">' + esc(v) + '</span>' : ''); };
+  document.addEventListener('input', e => { if (alvo && e.target === alvo) tnTitulo(); }, true);
+  // sem teclado do aparelho: guarda o modo original e usa inputmode="none"
+  const prep = el => { if (el.dataset.tnModo !== undefined) return; el.dataset.tnModo = el.getAttribute('inputmode') || (el.type === 'number' ? 'decimal' : ''); el.setAttribute('inputmode', 'none'); el.setAttribute('virtualkeyboardpolicy', 'manual'); };
+  document.addEventListener('touchstart', e => { const el = e.target; if (eNum(el)) prep(el); }, {capture:true, passive:true});
+  // prepara já ao aparecer na tela (assim o "Próximo" do teclado do aparelho também abre o teclado próprio, em celular e tablet)
+  const prepTodos = () => document.querySelectorAll('input:not([data-tn-modo]),textarea:not([data-tn-modo])').forEach(el => { if (eNum(el)) prep(el); });
+  new MutationObserver(prepTodos).observe(document.documentElement, {childList:true, subtree:true}); prepTodos();
+  const rotulo = el => { const c = el.closest('.fc, .bfC2, .bfC, label, td, .campo') || el.parentElement; let l = c?.querySelector?.('label') || el.previousElementSibling;
+    if (!l || l.tagName !== 'LABEL') { let e = el.closest('.lxW') || el; l = e.previousElementSibling; }
+    let t = l && l.tagName === 'LABEL' ? [...l.childNodes].filter(n => n.nodeType === 3 || !n.classList?.contains('bmodo')).map(n => n.textContent).join('') : '';
+    t = t.replace(/\*/g, '').trim(); if (!t || /^buscar/i.test(t)) t = (el.placeholder || el.title || t).replace(/^digite (o|a)\s*/i, '');
+    return t.trim(); };
+  const ajustaTecla = () => { const lb = tk.querySelector('.tnG .tnCin'); /* botão Limpar/vírgula (o primeiro cinza); não procurar pelo data-k, que muda */ const d = alvo && (alvo.type === 'number' ? /\.|any/.test(alvo.getAttribute('step') || '') : alvo.dataset.tnModo === 'decimal');
+    lb.dataset.k = d ? 'virg' : 'limpar'; lb.textContent = d ? ',' : 'Limpar';
+    tk.querySelector('.tnAbc').style.display = alvo && alvo.type !== 'number' ? '' : 'none'; }; // ABC só em campo que aceita letra (ex.: brinco)
+  const campos = () => [...document.querySelectorAll('input')].filter(x => eNum(x) && x.offsetParent);
+  // se o teclado do aparelho ainda estiver aberto (veio de um campo de texto), fecha ele
+  const tiraTecladoAparelho = el => { try { navigator.virtualKeyboard?.hide(); } catch(e) {}
+    const vv = window.visualViewport; if (!el._tnRef && vv && vv.height < innerHeight * 0.8) { el._tnRef = 1; el.blur(); setTimeout(() => { el.focus({preventScroll:true}); setTimeout(() => { el._tnRef = 0; }, 400); }, 40); } };
+  let ultToque = null, ultToqueT = 0; document.addEventListener('pointerdown', e => { ultToque = e.target; ultToqueT = Date.now(); }, true);
+  const abre = el => { prep(el); tiraTecladoAparelho(el); const ehTx = !eNum0(el); if (alvo !== el) { tk.classList.toggle('tnLet', ehTx); tk.dataset.pg = 'L'; tk.querySelector('.tnAbc').textContent = ehTx ? '123' : 'ABC'; } alvo = el; orig = el.value;
+    // aberto sem tocar no campo (ex.: foco automático): cursor no fim; tocando no campo, fica onde tocou
+    if (!(ultToque === el && Date.now() - ultToqueT < 1000)) try { const n = (el.value || '').length; el.setSelectionRange && el.setSelectionRange(n, n); } catch(e) {} tnTitulo();
+    ajustaTecla(); const cs = campos(), k = cs.indexOf(el); tk.querySelector('.tnVol').disabled = k <= 0;
+    tk.classList.add('on'); document.documentElement.classList.add('tnOn'); document.documentElement.style.setProperty('--tnH', tk.offsetHeight + 'px');
+    setTimeout(() => { const r = el.getBoundingClientRect(), lim = innerHeight - tk.offsetHeight - 12; if (r.bottom > lim) { const sc = el.closest('.modal .caixa, .caixa') || null; if (sc && sc.scrollHeight > sc.clientHeight) sc.scrollTop += r.bottom - lim + 16; else window.scrollBy(0, r.bottom - lim + 16); } }, 60); };
+  const fecha = (blur = true) => { const el = alvo; alvo = null; tk.classList.remove('on'); document.documentElement.classList.remove('tnOn'); if (el && blur) el.blur(); };
+  window.tnFechar = () => { if (alvo) fecha(); };
+  document.addEventListener('focusin', e => { const el = e.target; if (eNum(el)) abre(el); else if (alvo && !tk.contains(el)) fecha(false); });
+  document.addEventListener('focusout', () => setTimeout(() => { if (alvo && document.activeElement !== alvo && !eNum(document.activeElement)) fecha(false); }, 120));
+  const muda = v => { const el = alvo; if (!el) return; el.value = v; el.dispatchEvent(new Event('input', {bubbles:true})); };
+  // edita onde está o cursor: toque no meio do número para apagar ou trocar só aquele dígito
+  const cur = el => { try { const a = el.selectionStart, b = el.selectionEnd; if (a != null) return [a, b]; } catch(e) {} const n = (el.value || '').length; return [n, n]; };
+  const poe = (el, v, c) => { muda(v); try { if (el.value === v && el.setSelectionRange) el.setSelectionRange(c, c); } catch(e) {} };
+  const tecla = k => { const el = alvo; if (!el) return; const v = el.value || '';
+    if (el._subst) { el._subst = false; if (/^\d$/.test(k)) return muda(k); } // valor sugerido (sequencial): o primeiro número digitado troca o valor
+    if (/^\d$/.test(k)) { const [a, b] = cur(el); poe(el, v.slice(0, a) + k + v.slice(b), a + 1); }
+    else if (k === 'virg') { const sep = el.type === 'number' ? '.' : ','; if (!/[.,]/.test(v)) { if (!v) muda('0' + sep); else { const [a, b] = cur(el); poe(el, v.slice(0, a) + sep + v.slice(b), a + 1); } } }
+    else if (k === 'bs') { const [a, b] = cur(el); if (a !== b) poe(el, v.slice(0, a) + v.slice(b), a); else if (a > 0) poe(el, v.slice(0, a - 1) + v.slice(a), a - 1); }
+    else if (k === 'limpar') muda('');
+    else if (k === 'pgA') tk.dataset.pg = tk.dataset.pg === 'A' ? 'L' : 'A';
+    else if (k === 'pgL') tk.dataset.pg = 'L';
+    else if (k === 'n123') { if (eNum0(el)) { tk.classList.remove('tnLet'); tk.querySelector('.tnAbc').textContent = 'ABC'; document.documentElement.style.setProperty('--tnH', tk.offsetHeight + 'px'); } else tk.dataset.pg = 'S'; }
+    else if (k === 'abc') { const l = tk.classList.toggle('tnLet'); if (l) tk.dataset.pg = 'L'; tk.querySelector('.tnAbc').textContent = l ? '123' : 'ABC'; document.documentElement.style.setProperty('--tnH', tk.offsetHeight + 'px'); } // letras no próprio teclado do sistema
+    else if (k.startsWith('L:')) { const ch = k.slice(2); if (el._subst) { el._subst = false; return muda(ch); } const [a, b] = cur(el); poe(el, v.slice(0, a) + ch + v.slice(b), a + 1); }
+    else if (k === 'cancelar') { muda(orig); if (typeof sugFechar === 'function') sugFechar(); fecha(); }
+    else if (k === 'voltar') { const cs = campos(), i = cs.indexOf(el); if (i > 0) { el.dispatchEvent(new Event('change', {bubbles:true})); cs[i - 1].focus(); } }
+    else if (k === 'ok') { if (typeof SUG !== 'undefined') { clearTimeout(SUG.tm); sugFechar(); } el.dispatchEvent(new Event('change', {bubbles:true})); if (!(el instanceof HTMLTextAreaElement)) el.dispatchEvent(new KeyboardEvent('keydown', {key:'Enter', bubbles:true, cancelable:true})); if (typeof SUG !== 'undefined') { clearTimeout(SUG.tm); sugFechar(); } fecha(); } };
+  // um toque = uma tecla: ignora o mesmo toque chegando duas vezes (toque + clique do aparelho, ou o mesmo toque repetido em menos de 35 ms)
+  let tT = 0, tK = '', tKt = 0; const uma = k => { const ag = Date.now(); if (k === tK && ag - tKt < 35) return; tK = k; tKt = ag; tecla(k); };
+  let lpT = null;
+  tk.addEventListener('touchstart', e => { const b = e.target.closest('button[data-k]'); if (!b || b.disabled) return; e.preventDefault(); tT = Date.now(); b.classList.add('pr'); uma(b.dataset.k); clearTimeout(lpT); if (b.dataset.lp) lpT = setTimeout(() => { tecla('bs'); tecla('L:' + b.dataset.lp); }, 450); }, {passive:false}); // segurar o C: vira Ç (como no iPhone)
+  tk.addEventListener('touchend', e => { clearTimeout(lpT); tk.querySelectorAll('.pr').forEach(b => b.classList.remove('pr')); });
+  tk.addEventListener('mousedown', e => { e.preventDefault(); if (Date.now() - tT < 800) return; const b = e.target.closest('button[data-k]'); if (b && !b.disabled) uma(b.dataset.k); });
+  // toque fora do teclado e fora de um campo numérico fecha
+  // escolher um resultado da busca (sugestão de brinco) fecha o teclado
+  document.addEventListener('pointerdown', e => { if (alvo && e.target.closest?.('.sugBox .sugIt[data-i]')) setTimeout(() => fecha(), 250); }, true);
+  document.addEventListener('pointerdown', e => { if (alvo && !tk.contains(e.target) && !eNum(e.target)) setTimeout(() => { if (alvo && document.activeElement !== alvo) fecha(false); }, 150); }, true);
+})();
+/* calendário próprio do sistema (não usa o do iPhone/Android): data única fecha ao tocar no dia; período: escolheu o início, já abre o fim (fim vazio ou menor passa a ser igual ao início; maior mantém) e ao escolher o fim fecha */
+(function(){
+  const MES = ['janeiro','fevereiro','março','abril','maio','junho','julho','agosto','setembro','outubro','novembro','dezembro'];
+  const MESC = ['jan','fev','mar','abr','mai','jun','jul','ago','set','out','nov','dez'];
+  const PAR = [[/dmin$/, 'dmax'], [/d1$/, 'd2'], [/ini$/, 'fim'], [/_de$/, '_ate'], [/_i$/, '_f']];
+  const PARi = [[/dmax$/, 'dmin'], [/d2$/, 'd1'], [/fim$/, 'ini'], [/_ate$/, '_de'], [/_f$/, '_i']];
+  const irmaos = el => { const w = el.closest('.dataBR'), p = (w || el).parentElement; if (!p) return []; return [...p.children].map(c => c.matches('input[type=date]') ? c : c.querySelector?.(':scope > input[type=date]')).filter(Boolean); };
+  const par = (el, L) => { if (el.id) for (const [re, sub] of L) if (re.test(el.id)) { const b = document.getElementById(el.id.replace(re, sub)); if (b && b.type === 'date') return b; } return null; };
+  const fimDe = el => { const b = par(el, PAR); if (b) return b; if (par(el, PARi)) return null; const ds = irmaos(el); return ds.length === 2 && ds[0] === el ? ds[1] : null; };
+  const iniDe = el => { const b = par(el, PARi); if (b) return b; if (par(el, PAR)) return null; const ds = irmaos(el); return ds.length === 2 && ds[1] === el ? ds[0] : null; };
+  const iso = (a, m, d) => a + '-' + String(m + 1).padStart(2, '0') + '-' + String(d).padStart(2, '0');
+  const hoje = () => { const d = new Date(); return iso(d.getFullYear(), d.getMonth(), d.getDate()); };
+  const poe = (i, v) => { if (i.value === v) return; i.value = v; i._up && i._up(); i.dispatchEvent(new Event('input', {bubbles:true})); i.dispatchEvent(new Event('change', {bubbles:true})); };
+  const css = document.createElement('style'); css.textContent = `
+.dataBR input[type=date]{pointer-events:none!important}
+#calFJK{position:fixed;inset:0;z-index:100000;background:rgba(0,0,0,.18);touch-action:none}
+#calFJK .cK{position:fixed;width:min(340px,94vw);background:#fff;border-radius:22px;box-shadow:0 10px 40px rgba(0,0,0,.28);padding:14px 14px 12px;box-sizing:border-box;font-family:inherit;color:#1f2a1a;user-select:none;-webkit-user-select:none}
+#calFJK .cDig input{width:100%;box-sizing:border-box;height:40px;border:1.5px solid #d9e2d5;border-radius:12px;padding:0 12px;font-size:16px;text-align:center;margin:0 0 6px;background:#f7faf5}
+#calFJK .cDig input.ruim{border-color:#c0392b}
+#calFJK .cT{display:flex;align-items:center;justify-content:space-between;margin-bottom:6px}
+#calFJK .cTit{font-size:18px;font-weight:700;padding:6px 4px;background:none;border:0;color:#1f2a1a;display:flex;align-items:center;gap:6px;text-transform:none}
+#calFJK .cTit b{color:#2e6b2a;font-size:20px;line-height:1;display:inline-block;transition:transform .15s}
+#calFJK .cTit.ab b{transform:rotate(90deg)} #calFJK .cTit.ab{color:#2e6b2a}
+#calFJK .cNav{display:flex;gap:4px} #calFJK .cNav button{width:42px;height:38px;border:0;background:none;font-size:26px;color:#2e6b2a;font-weight:700;line-height:1}
+#calFJK .cRot{font-size:12px;font-weight:700;color:#5d6b58;text-align:center;margin:0 0 6px;text-transform:uppercase}
+#calFJK .cG{display:grid;grid-template-columns:repeat(7,1fr);row-gap:2px;text-align:center}
+#calFJK .cG span{font-size:11.5px;font-weight:700;color:#8a948a;padding:4px 0;text-transform:uppercase}
+#calFJK .cG button{height:40px;border:0;background:none;font-size:17px;color:#1f2a1a;border-radius:50%;width:40px;margin:0 auto;padding:0;text-transform:none}
+#calFJK .cG button.hj{color:#2e6b2a;font-weight:800}
+#calFJK .cG button.fx{background:#e6f0e2;border-radius:0;width:100%}
+#calFJK .cG button.ini{background:#cfe3c8;border-radius:50%;width:40px}
+#calFJK .cG button.sel{background:#2e6b2a;color:#fff;font-weight:700}
+#calFJK .cG button:disabled{color:#c9cfc9}
+#calFJK .cM{display:none} #calFJK .cK.mm .cM{display:block} #calFJK .cK.mm .cG,#calFJK .cK.mm .cNav{display:none}
+#calFJK .cAn{display:flex;align-items:center;justify-content:space-between;margin:4px 0 10px}
+#calFJK .cAn button{width:48px;height:40px;border:0;background:#eef3eb;border-radius:12px;font-size:22px;color:#2e6b2a;font-weight:700}
+#calFJK .cAn b{font-size:22px}
+#calFJK .cMs{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+#calFJK .cMs button{height:46px;border:1px solid #d9e2d5;background:#fff;border-radius:12px;font-size:16px;text-transform:capitalize;color:#1f2a1a}
+#calFJK .cMs button.sel{background:#2e6b2a;color:#fff;border-color:#2e6b2a;font-weight:700}
+#calFJK .cB{display:flex;justify-content:space-between;align-items:center;margin-top:10px;gap:8px}
+#calFJK .cB button{height:44px;border-radius:22px;font-size:15px;font-weight:700;padding:0 18px}
+#calFJK .cLp{background:#fff;border:1.5px solid #d9e2d5;color:#c0392b}
+#calFJK .cHj{background:#fff;border:1.5px solid #d9e2d5;color:#2e6b2a}
+#calFJK .cOk{background:#2e6b2a;border:0;color:#fff;width:54px;padding:0!important;font-size:22px!important}`;
+  document.head.appendChild(css);
+  let ov = null;
+  const fecha = () => { if (ov) { ov.remove(); ov = null; } };
+  function abre(el) {
+    fecha(); if (el.disabled || el.readOnly) return;
+    const ini = iniDe(el), fim = fimDe(el), lim0 = [el.min || '', el.max || ''];
+    const minV = [lim0[0], ini && ini.value || ''].filter(Boolean).sort().pop() || '';
+    const maxV = lim0[1];
+    let v = el.value || '', base = v || (ini && ini.value) || hoje(), A = +base.slice(0, 4), M = +base.slice(5, 7) - 1, modo = 'd';
+    ov = document.createElement('div'); ov.id = 'calFJK';
+    ov.innerHTML = '<div class="cK"><div class="cRot"></div><div class="cDig"><input type="text" inputmode="numeric" placeholder="Digitar a data: dd/mm/aaaa" maxlength="10" autocomplete="off"></div><div class="cT"><button type="button" class="cTit"></button><div class="cNav"><button type="button" data-n="-1">‹</button><button type="button" data-n="1">›</button></div></div><div class="cG"></div><div class="cM"><div class="cAn"><button type="button" data-a="-1">‹</button><b></b><button type="button" data-a="1">›</button></div><div class="cMs"></div></div><div class="cB"><button type="button" class="cLp">Limpar</button><button type="button" class="cHj">Hoje</button><button type="button" class="cOk">✓</button></div></div>';
+    document.body.appendChild(ov);
+    const K = ov.querySelector('.cK'), G = ov.querySelector('.cG'), T = ov.querySelector('.cTit'), Ms = ov.querySelector('.cMs');
+    const rot = ov.querySelector('.cRot'); rot.textContent = ini ? 'Data final' : fim ? 'Data inicial' : ''; if (!rot.textContent) rot.style.display = 'none';
+    const ok = d => !(minV && d < minV) && !(maxV && d > maxV);
+    function desenha() {
+      K.classList.toggle('mm', modo === 'm'); T.classList.toggle('ab', modo === 'm');
+      T.innerHTML = MES[M] + ' de ' + A + ' <b>›</b>';
+      if (modo === 'm') { ov.querySelector('.cAn b').textContent = A; Ms.innerHTML = MESC.map((n, k) => '<button type="button" data-m="' + k + '"' + (k === M ? ' class="sel"' : '') + '>' + n + '</button>').join(''); return; }
+      const p = new Date(A, M, 1).getDay(), n = new Date(A, M + 1, 0).getDate(), h = hoje(), iv = ini && ini.value;
+      let o = ['dom.','seg.','ter.','qua.','qui.','sex.','sáb.'].map(x => '<span>' + x + '</span>').join('');
+      for (let k = 0; k < p; k++) o += '<i></i>';
+      for (let d = 1; d <= n; d++) { const x = iso(A, M, d), c = [];
+        if (x === v) c.push('sel'); else if (iv && v && x > iv && x < v) c.push('fx'); else if (iv && x === iv) c.push('ini');
+        if (x === h) c.push('hj');
+        o += '<button type="button" data-d="' + x + '" class="' + c.join(' ') + '"' + (ok(x) ? '' : ' disabled') + '>' + d + '</button>'; }
+      G.innerHTML = o; }
+    function posiciona() { const r = (el.closest('.dataBR') || el).getBoundingClientRect(), kh = K.offsetHeight, kw = K.offsetWidth, H = innerHeight, W = innerWidth;
+      let top = r.bottom + 6; if (top + kh > H - 8) top = r.top - kh - 6; if (top < 8) top = Math.max(8, (H - kh) / 2);
+      let left = W < 700 ? (W - kw) / 2 : Math.min(Math.max(8, r.left), W - kw - 8); K.style.top = top + 'px'; K.style.left = left + 'px'; }
+    function escolhe(x) {
+      v = x; poe(el, x);
+      if (fim) { const h = hoje(); if (!fim.value) poe(fim, h >= x && !(fim.max && h > fim.max) ? h : x); else if (fim.value < x) poe(fim, x); fecha(); setTimeout(() => abre(fim), 120); return; }
+      fecha(); }
+    ov.addEventListener('click', e => {
+      const t = e.target.closest('button'); if (!t) { if (!e.target.closest('.cK')) fecha(); return; }
+      e.preventDefault();
+      if (t.dataset.d) return escolhe(t.dataset.d);
+      if (t.dataset.n) { M += +t.dataset.n; if (M < 0) { M = 11; A--; } if (M > 11) { M = 0; A++; } return desenha(); }
+      if (t.dataset.a) { A += +t.dataset.a; return desenha(); }
+      if (t.dataset.m) { M = +t.dataset.m; modo = 'd'; return desenha(); }
+      if (t.classList.contains('cTit')) { modo = modo === 'm' ? 'd' : 'm'; desenha(); return posiciona(); }
+      if (t.classList.contains('cLp')) { poe(el, ''); if (fim && fim.value) { /* limpar o início não mexe no fim */ } return fecha(); }
+      if (t.classList.contains('cHj')) { const h = hoje(); if (!ok(h)) { A = +h.slice(0, 4); M = +h.slice(5, 7) - 1; modo = 'd'; return desenha(); } return escolhe(h); }
+      if (t.classList.contains('cOk')) { if (!confDig()) fecha(); return; }
+    });
+    // digitar: dd/mm/aaaa (as barras entram sozinhas); data completa e válida já vai para o calendário
+    const D = ov.querySelector('.cDig input'); if (v) D.value = v.split('-').reverse().join('/');
+    let digV = null;
+    D.addEventListener('focus', () => { K.style.top = '8px'; });
+    D.addEventListener('input', () => { const n = D.value.replace(/\D/g, '').slice(0, 8); const f = n.length > 4 ? n.slice(0, 2) + '/' + n.slice(2, 4) + '/' + n.slice(4) : n.length > 2 ? n.slice(0, 2) + '/' + n.slice(2) : n; if (f !== D.value) D.value = f;
+      digV = null; D.classList.remove('ruim'); if (n.length < 8) return;
+      const d = +n.slice(0, 2), m = +n.slice(2, 4), a = +n.slice(4), dt = new Date(a, m - 1, d);
+      if (a < 1900 || dt.getFullYear() !== a || dt.getMonth() !== m - 1 || dt.getDate() !== d || !ok(iso(a, m - 1, d))) { D.classList.add('ruim'); return; }
+      digV = iso(a, m - 1, d); v = digV; A = a; M = m - 1; modo = 'd'; desenha(); });
+    const confDig = () => { if (digV && digV !== el.value) { const x = digV; digV = null; escolhe(x); return true; } return false; };
+    D.addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); if (!confDig()) fecha(); } });
+    D.addEventListener('change', () => { if (digV) setTimeout(confDig, 50); });
+    ov.addEventListener('touchmove', e => { if (!e.target.closest('.cDig')) e.preventDefault(); }, {passive:false});
+    desenha(); posiciona();
+  }
+  // tocar em qualquer campo de data abre o calendário do sistema
+  document.addEventListener('click', e => { const w = e.target.closest?.('.dataBR'); if (!w) return; const i = w.querySelector('input[type=date]'); if (!i) return; e.preventDefault(); e.stopPropagation(); try { i.blur(); } catch(_) {} abre(i); }, true);
+  document.addEventListener('focusin', e => { const i = e.target; if (i instanceof HTMLInputElement && i.type === 'date' && i.closest('.dataBR')) { try { i.blur(); } catch(_) {} } }, true);
+  document.addEventListener('keydown', e => { if (ov && e.key === 'Escape') fecha(); });
+  window.calFJK = abre;
+})();
 </script>
 </body>
 </html>

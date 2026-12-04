@@ -169,6 +169,18 @@ input[type=text],input:not([type]),input[type=search],textarea{font-size:16px!im
 html body button.gBtV,html body button.gBtC{font-size:10.5px!important;padding:4px 5px!important;letter-spacing:0!important}html body button.xlsAz{font-size:11px!important;letter-spacing:0!important;padding-left:4px!important;padding-right:4px!important}
 </style>
 <script>/* tudo que se digita fica em LETRA MAIÚSCULA */document.addEventListener('input',function(e){var t=e.target;if(!t||!(t.tagName==='TEXTAREA'||(t.tagName==='INPUT'&&/^(text|search|)$/i.test(t.type||''))))return;var v=t.value,u=v.toLocaleUpperCase('pt-BR');if(v===u)return;var s=null,f=null;try{s=t.selectionStart;f=t.selectionEnd}catch(x){}t.value=u;try{if(s!=null)t.setSelectionRange(s,f)}catch(x){}},true);</script>
+<style id="v67-usu">/* usuários e identificação do aparelho */
+.usuSem{background:#fff4e5;border:2px solid #f0b46a;color:#8a4b00;border-radius:14px;padding:16px;text-align:center;display:flex;flex-direction:column;gap:8px;margin:12px 0}.usuSem b{font-size:1.15rem}.usuSem .bt{margin:0}
+.apFundo{position:fixed;inset:0;background:rgba(0,0,0,.6);z-index:9999;display:flex;align-items:center;justify-content:center;padding:16px}
+.apCx{background:#fff;border-radius:16px;width:100%;max-width:420px;padding:16px 18px;max-height:92vh;overflow:auto}.apCx h3{margin:0 0 6px}.apCx p{margin:4px 0}
+.apTipos{display:flex;gap:8px}.apTipos button{flex:1;padding:12px 4px;border-radius:10px;border:2px solid var(--line);background:#fff;font:inherit;font-weight:700;cursor:pointer}.apTipos button.on{background:var(--accent);border-color:var(--accent);color:#fff}
+.tUsu{width:100%;border-collapse:collapse;margin-top:6px}.tUsu th{font-size:.62rem;line-height:1.15;padding:6px 3px;color:#5c6770;border-bottom:3px solid #dfe5ea;vertical-align:bottom;cursor:pointer;text-transform:uppercase}.tUsu th .sa{display:block;font-size:.55rem;color:#9aa4ab}.tUsu th.ord .sa{color:#2e6b2f}
+.tUsu td{vertical-align:middle;padding:7px 3px;border-bottom:1px solid #e6ebef}.tUsu td.c,.tUsu th.c{text-align:center}.tUsu th:first-child{text-align:left}.tUsu td.uNome{cursor:pointer}.tUsu td.uNome b{display:block}.tUsu td.uNome small{display:block;color:#5c6770;font-size:.72rem}
+.tUsu tr.uPendL td{background:#f8c9c9}.tUsu td.uNome small.neg{color:#b71c1c;font-weight:700}
+.uOn{color:#1f8f4e;font-weight:800}.uOff{color:#c62828;font-weight:800}
+.uCk{width:32px;height:32px;border-radius:7px;border:2px solid #e0a3a3;background:#fff;font-weight:800;font-size:1rem;padding:0;line-height:1;color:#c62828;cursor:pointer}.uCk.on{background:#1f8f4e;border-color:#1f8f4e;color:#fff}
+.bt.uEdBt{display:inline-block;width:auto;padding:7px 18px;font-size:.9rem;margin:4px 0 8px}
+.tiles:not(:has(button)){display:none}.bt.az{background:#1565c0;border-color:#1565c0}.usuF{max-width:400px}.usuF .row .bt{font-size:.95rem;padding:11px 6px}</style>
 </head>
 <body>
 <header class="topo">
@@ -196,10 +208,11 @@ function semente(){
   const movs=L.map((l,i)=>({id:'M'+(i+1),data:'2026-10-31',tipo:'ENTRADA',loteId:'L'+(i+1),qtd:l[3],sexo:'',peso:'',valor:'',brinco:'',foto:'',obs:'SALDO INICIAL (importado da planilha)'}));
   return {arr,lotes,movs,desp:[],pags:[],ajus:[],props:PROPS0.slice(),seq:100};
 }
+const TINHA_DADOS=(()=>{try{return !!localStorage.getItem(LS)}catch(e){return false}})(); // já usava o app antes do controle de usuários
 let DB;
 try{DB=JSON.parse(localStorage.getItem(LS))}catch(e){}
 if(!DB)DB=semente();if(!DB.pags)DB.pags=[];if(!DB.ajus)DB.ajus=[];if(!DB.contas)DB.contas=[];if(!DB.caixa)DB.caixa=[];
-if(!DB.props)DB.props=PROPS0.slice();
+if(!DB.props)DB.props=PROPS0.slice();if(!DB.aparelhos)DB.aparelhos=[];
 const PROPS=new Proxy([], {get:(t,k)=>{const v=DB.props[k];return typeof v==='function'?v.bind(DB.props):v}});
 function salvar(){try{localStorage.setItem(LS,JSON.stringify(DB))}catch(e){}}
 const nid=p=>p+Date.now().toString(36)+Math.random().toString(36).slice(2,5);
@@ -208,7 +221,7 @@ let FILA=[];try{FILA=JSON.parse(localStorage.getItem(LS+'_fila'))||[]}catch(e){}
 const api=()=>{try{return localStorage.getItem(LS+'_url')||API_URL}catch(e){return API_URL}};
 let enviando=false,online=null;
 function salvarFila(){try{localStorage.setItem(LS+'_fila',JSON.stringify(FILA))}catch(e){}}
-const APP_VERSAO='66';
+const APP_VERSAO='67';
 function status(){const e=$('#st');if(!e)return;e.className='nuvem';e.hidden=false;
   const u=DB.ultSync?new Date(DB.ultSync):null;
   $('#hoje').textContent=(u?`Atualizado ${u.toLocaleDateString('pt-BR',{day:'2-digit',month:'2-digit'})} às ${u.toLocaleTimeString('pt-BR',{hour:'2-digit',minute:'2-digit'})}`:'Sem sincronizar')+' – v'+APP_VERSAO;
@@ -226,7 +239,7 @@ async function enviar(){
   status();if(!api()||enviando||!FILA.length)return;enviando=true;
   try{while(FILA.length){const lote=FILA.slice(0,15);
     const r=await fetch(api(),{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify({ops:lote})});
-    const j=await r.json();if(!j.ok)throw new Error(j.erro||'erro');
+    const j=await r.json();if(!j.ok){if(/Tabela inv.lida: aparelhos/.test(j.erro||'')&&lote.some(o=>o.tabela==='aparelhos')){FILA=FILA.filter(o=>o.tabela!=='aparelhos');salvarFila();continue}throw new Error(j.erro||'erro')}
     (j.resultados||[]).forEach(x=>{if(x&&x.tabela==='movs'&&x.reg){const m=DB.movs.find(y=>y.id===x.reg.id);if(m)m.foto=x.reg.foto}});
     FILA.splice(0,lote.length);DB.ultSync=Date.now();salvarFila();salvar();online=true;status()}
   }catch(e){online=false}
@@ -242,7 +255,8 @@ async function carregar(){
     const d=j.dados;DB.planilha=j.planilha;DB.ultSync=Date.now();
     if(d.arr.length){DB.arr=d.arr.map(normal);DB.lotes=d.lotes.map(normal);DB.movs=d.movs.map(normal);DB.desp=d.desp.map(normal);DB.pags=(d.pags||[]).map(normal);DB.ajus=(d.ajus||[]).map(normal);DB.contas=(d.contas||[]).map(normal);DB.caixa=(d.caixa||[]).map(normal);
       if(d.props.length)DB.props=d.props.map(p=>p.nome);DB.servidorVazio=false}else DB.servidorVazio=true;
-    salvar();garanteContas();go(TELA)}catch(e){online=false}
+    if(Array.isArray(d.aparelhos)){DB.aparelhos=d.aparelhos;DB.apServ=true}
+    salvar();if(typeof usuDepoisCarregar==='function')usuDepoisCarregar();garanteContas();go(TELA)}catch(e){online=false}
   status();
 }
 function enviarTudo(){DB.props.forEach(p=>FILA.push({acao:'salvar',tabela:'props',reg:{id:p,nome:p}}));
@@ -312,24 +326,24 @@ document.addEventListener('click',e=>{const t=e.target;
 document.addEventListener('change',e=>{const i=e.target;if(i.tagName==='SELECT'&&i.closest&&i.closest('.fLin'))syncSel(i);if(i.closest&&i.closest('.gDataBox')&&(i.type==='date'||i.type==='month'))syncData(i)},true);
 
 /* ===================== NAVEGAÇÃO ===================== */
-const TELAS={caixa,menu,estoque,entrada:()=>formMov('ENTRADA'),saida:()=>formMov('SAIDA'),morte:()=>formMov('MORTE'),transf:()=>formMov('TRANSF'),despesas,faturas,historico,gestao,arrend:telaLocais,lotes:telaLocais};
-const TITULOS={menu:'Parcerias',estoque:'Estoque de animais',entrada:'Entrada de animais',saida:'Saídas/Transf',morte:'Lançar morte',transf:'Transferência',despesas:'Contas à pagar/pago',faturas:'Faturas do mês',historico:'Movimentações',gestao:'Gestão',caixa:'Caixa',arrend:'Parceiros e Lotes',lotes:'Parceiros e Lotes'};
+const TELAS={config:()=>usuTela(),caixa,menu,estoque,entrada:()=>formMov('ENTRADA'),saida:()=>formMov('SAIDA'),morte:()=>formMov('MORTE'),transf:()=>formMov('TRANSF'),despesas,faturas,historico,gestao,arrend:telaLocais,lotes:telaLocais};
+const TITULOS={menu:'Parcerias',estoque:'Estoque de animais',entrada:'Entrada de animais',saida:'Saídas/Transf',morte:'Lançar morte',transf:'Transferência',despesas:'Contas à pagar/pago',faturas:'Faturas do mês',historico:'Movimentações',gestao:'Gestão',caixa:'Caixa',config:'Configurações',arrend:'Parceiros e Lotes',lotes:'Parceiros e Lotes'};
 let TELA='menu',VOLTA=null;
 function cancelarForm(){if(VOLTA)return voltar();go(TELA);scrollTo(0,0)}
 function voltar(){const md=document.querySelector('.modal,.pk');if(md){md.remove();return}if(VOLTA){const f=VOLTA;VOLTA=null;f();scrollTo(0,0);return}go('menu')}
-const ICONES={estoque:'🐂',entrada:'⬇️',saida:'⬆️',morte:'✝️',transf:'🔁',despesas:'<span style="color:#fff;font-weight:900;font-family:Arial,sans-serif;line-height:1">$</span>',faturas:'🧾',historico:'<span style="display:inline-flex;align-items:center;gap:2px;line-height:1">🐂<span style="color:#fff;font-weight:900;font-family:Arial,sans-serif">⇄</span></span>',gestao:'⚙️',caixa:'💰',arrend:'<span style="display:inline-flex;align-items:flex-end;gap:1px;line-height:1"><svg viewBox="0 0 24 24" aria-hidden="true" style="width:1em;height:1em"><path d="M4 21V7.5L5.5 5 7 7.5V21M10.5 21V7.5L12 5l1.5 2.5V21M17 21V7.5L18.5 5 20 7.5V21" fill="#c9a26b" stroke="#7a4f21" stroke-width="1.3" stroke-linejoin="round"/><path d="M2.5 10.5h19M2.5 16h19" stroke="#7a4f21" stroke-width="2.2" stroke-linecap="round"/></svg>🐂</span>',lotes:'🏷️'};
-const CORES={estoque:'#6d4321',entrada:'#2e8b3d',saida:'#c62828',morte:'#5f6b73',transf:'#7b3fa0',despesas:'#2c4f7c',faturas:'#3f80c4',historico:'#2f8fa8',arrend:'#ae8a63',lotes:'#b0782a',gestao:'#11253d',caixa:'#8a6a1c'};
-function go(t){TELA=t;VOLTA=null;document.body.classList.toggle('naInicio',t==='menu');
+const ICONES={config:'⚙️',estoque:'🐂',entrada:'⬇️',saida:'⬆️',morte:'✝️',transf:'🔁',despesas:'<span style="color:#fff;font-weight:900;font-family:Arial,sans-serif;line-height:1">$</span>',faturas:'🧾',historico:'<span style="display:inline-flex;align-items:center;gap:2px;line-height:1">🐂<span style="color:#fff;font-weight:900;font-family:Arial,sans-serif">⇄</span></span>',gestao:'⚙️',caixa:'💰',arrend:'<span style="display:inline-flex;align-items:flex-end;gap:1px;line-height:1"><svg viewBox="0 0 24 24" aria-hidden="true" style="width:1em;height:1em"><path d="M4 21V7.5L5.5 5 7 7.5V21M10.5 21V7.5L12 5l1.5 2.5V21M17 21V7.5L18.5 5 20 7.5V21" fill="#c9a26b" stroke="#7a4f21" stroke-width="1.3" stroke-linejoin="round"/><path d="M2.5 10.5h19M2.5 16h19" stroke="#7a4f21" stroke-width="2.2" stroke-linecap="round"/></svg>🐂</span>',lotes:'🏷️'};
+const CORES={config:'#11253d',estoque:'#6d4321',entrada:'#2e8b3d',saida:'#c62828',morte:'#5f6b73',transf:'#7b3fa0',despesas:'#2c4f7c',faturas:'#3f80c4',historico:'#2f8fa8',arrend:'#ae8a63',lotes:'#b0782a',gestao:'#11253d',caixa:'#8a6a1c'};
+function go(t){if(t!=='menu'&&typeof podeTela==='function'&&!podeTela(t)){toast('Este aparelho não tem acesso a este menu');t='menu'}TELA=t;VOLTA=null;document.body.classList.toggle('naInicio',t==='menu');
   if(t==='menu'){FL={loc:'',prop:'',inat:false};FAT={};DSF={};CXF='';CXM='';menu()}else{
     $('#app').innerHTML=`<div class="tela"><button class="barra" onclick="voltar()"><span>☰ ${ICONES[t]} ${TITULOS[t]}</span><span>◀ voltar</span></button><div id="cx"></div></div>`;
     TELAS[t]()}
   syncSels();status();scrollTo(0,0)}
-function tile(t,txt,full){return `<button class="${full?'full':''}" style="--c:${CORES[t]}" onclick="${t==='gestao'?'pedirSenha()':`go('${t}')`}"><span class="gIc">${ICONES[t]}</span><span>${txt||TITULOS[t]}</span></button>`}
+function tile(t,txt,full){if(typeof podeTela==='function'&&!podeTela(t))return '';return `<button class="${full?'full':''}" style="--c:${CORES[t]}" onclick="${t==='gestao'?'pedirSenha()':`go('${t}')`}"><span class="gIc">${ICONES[t]}</span><span>${txt||TITULOS[t]}</span></button>`}
 function menu(){
   const lotes=DB.lotes.filter(l=>l.ativo);const tot=lotes.reduce((s,l)=>s+saldo(l.id),0);
   $('#app').innerHTML=`
   <div class="kpis"><div class="kpi"><b>${DB.arr.filter(a=>a.ativo).length}</b><span>parceiros</span></div><div class="kpi"><b>${lotes.length}</b><span>lotes</span></div><div class="kpi"><b>${N(tot)}</b><span>cabeças</span></div></div>
-  <div class="tiles">
+  ${typeof usuSemAcessoHTML==='function'?usuSemAcessoHTML():''}<div class="tiles">
     ${tile('arrend','Parceiros e Lotes',1)}
     ${tile('entrada','Entrada')}${tile('saida','Saídas/Transf')}
     ${tile('morte','Morte')}${tile('historico','Movimentações')}
@@ -776,12 +790,13 @@ function selPicker(sel){if(sel.parentNode.classList.contains('selW'))return;cons
     m.onclick=e=>{const i=e.target.closest('.pkI');if(i){sel.value=i.dataset.v;sel.dispatchEvent(new Event('change',{bubbles:true}))}if(i||e.target===m||e.target.closest('.pkX'))m.remove()};
     const on=m.querySelector('.on');if(on)on.scrollIntoView({block:'center'})}}
 function confirmar(txt,fn){const m=document.createElement('div');m.className='modal';m.innerHTML=`<div class="box"><p><b>${txt}</b></p><div class="row"><button class="bt sec" id="cN">Cancelar</button><button class="bt" id="cS">Confirmar</button></div></div>`;document.body.appendChild(m);m.querySelector('#cN').onclick=()=>m.remove();m.querySelector('#cS').onclick=()=>{m.remove();fn()};return false}
-function pedirSenha(){let p='';const m=document.createElement('div');m.className='modal';
-  m.innerHTML=`<div class="box"><b>Senha da Gestão</b><div class="pin" id="pin"></div><div class="tec">${[1,2,3,4,5,6,7,8,9,'✕',0,'⌫'].map(k=>`<button data-k="${k}">${k}</button>`).join('')}</div></div>`;
+function pedirSenha(senha,destino,titulo){senha=senha||'0000';destino=destino||'gestao';titulo=titulo||'Senha da Gestão';
+  if(typeof podeTela==='function'&&!podeTela(destino))return toast('Este aparelho não tem acesso a este menu');let p='';const m=document.createElement('div');m.className='modal';
+  m.innerHTML=`<div class="box"><b>${titulo}</b><div class="pin" id="pin"></div><div class="tec">${[1,2,3,4,5,6,7,8,9,'✕',0,'⌫'].map(k=>`<button data-k="${k}">${k}</button>`).join('')}</div></div>`;
   document.body.appendChild(m);
   m.onclick=e=>{const k=e.target.dataset&&e.target.dataset.k;if(e.target===m||k==='✕'){m.remove();return}if(k===undefined)return;
     if(k==='⌫')p=p.slice(0,-1);else p+=k;$('#pin').textContent='•'.repeat(p.length);
-    if(p.length===4){if(p==='0000'){m.remove();go('gestao')}else{p='';$('#pin').textContent='';toast('Senha incorreta')}}}}
+    if(p.length===4){if(p===senha){m.remove();go(destino)}else{p='';$('#pin').textContent='';toast('Senha incorreta')}}}}
 /* ===================== LOCAL / LOTES (arrendamentos e lotes juntos) ===================== */
 let FL={loc:'',prop:'',inat:false};
 function telaLocais(){setTimeout(syncSels);VOLTA=FL.inat?()=>{FL.inat=false;telaLocais()}:null;
@@ -937,8 +952,9 @@ function salvarLote(){const id=$('#lId').value;
   toast('Salvo ✓');telaLocais()}
 
 /* ===================== GESTÃO ===================== */
-function gestao(){
-  $('#cx').innerHTML=`<div class="card"><h3>Proprietários</h3><div id="gP"></div>
+function gestao(){const np=typeof usuPendentes==='function'?usuPendentes():0;
+  $('#cx').innerHTML=`<button class="bt" style="margin-top:12px;background:#11253d;position:relative" onclick="pedirSenha('2020','config','Senha das Configurações')">⚙️ Configurações · 👤 Usuários${np?` <span style="background:#c62828;color:#fff;border-radius:10px;padding:1px 8px;margin-left:6px;font-size:.8rem">${np} aguardando</span>`:''}</button>
+  <div class="card"><h3>Proprietários</h3><div id="gP"></div>
    <div class="row" style="margin-top:8px"><input id="nP" placeholder="Novo proprietário"><button class="bt sm" onclick="addProp()">+ Adicionar</button></div></div>
   <div class="card"><h3>Conexão com a planilha (Google Script)</h3>
    <label>Link do Google Script (/exec)</label><input id="gU" value="${api()}" placeholder="https://script.google.com/macros/s/.../exec">
@@ -965,7 +981,7 @@ function addProp(){const p=$('#nP').value.trim().toUpperCase();if(!p||DB.props.i
 try{if(/[?&]menu=1/.test(location.search))localStorage.setItem('fjkMenu','1');if(localStorage.getItem('fjkMenu')==='1')$('#btnMenuFJK').hidden=false}catch(e){}
 garanteContas();
 /* ===== Atualização automática (mesma regra do Gestão de Tratos): checa versao.json e recarrega sozinho quando ninguém está digitando ===== */
-function temDigitacao(){if(document.querySelector('.modal,.pk'))return true;const ae=document.activeElement;if(ae&&/^(INPUT|TEXTAREA|SELECT)$/.test(ae.tagName)&&ae.offsetParent)return true;
+function temDigitacao(){if(document.querySelector('.modal,.pk,.apFundo'))return true;const ae=document.activeElement;if(ae&&/^(INPUT|TEXTAREA|SELECT)$/.test(ae.tagName)&&ae.offsetParent)return true;
   if(EDIT)return true;for(const id of ['dForm','cxForm']){const f=$('#'+id);if(f&&!f.hidden&&f.innerHTML)return true}
   if(['entrada','saida','morte','transf'].includes(TELA)){const c=$('#cx .card');if(c&&[...c.querySelectorAll('input:not([type=hidden]):not([type=date]):not([type=file]),select,textarea')].some(x=>x.id!=='fData'&&!(x.id==='fQtd'&&TELA==='morte'&&x.value==='1')&&x.value&&x.value!==''))return true;if(typeof FOTOS!=='undefined'&&FOTOS.length)return true}
   return false}
@@ -976,7 +992,94 @@ async function checarVersao(){if(!navigator.onLine||location.protocol!=='https:'
   try{const v=String((await (await fetch('versao.json?t='+Date.now(),{cache:'no-store'})).json()).versao||'');if(!v||v===APP_VERSAO)return;
     let ja='';try{ja=sessionStorage.getItem('recarregadoPara')||''}catch(e){}const [jv,jt]=ja.split('|');if(jv===v&&Date.now()-(+jt||0)<2*60000)return;
     recarregarQuandoPuder(v)}catch(e){}}
-let telaIni='menu';try{const vp=sessionStorage.getItem('voltarPara');sessionStorage.removeItem('voltarPara');if(vp&&TELAS[vp]&&vp!=='gestao')telaIni=vp;
+/* ===================== USUÁRIOS (Gestão › Configurações › Usuários) =====================
+   Cada aparelho se identifica no 1º acesso (nome do responsável + tipo do aparelho) e só vê os menus liberados:
+   Animais (Parceiros e Lotes, Entrada, Saídas, Morte, Movimentações), Financeiro (Contas, Faturas, Caixa) e Gestão.
+   - Aparelho que já usava o app antes desta versão continua com tudo liberado.
+   - Aparelho novo fica "Aguardando liberação" (sem nenhum menu) até alguém liberar aqui.
+   Fica na aba "Aparelhos" da planilha (menus = "mov,fin,gest"). */
+const DK=LS+'_disp',LEGK=LS+'_legado';
+let DISP=null;try{DISP=JSON.parse(localStorage.getItem(DK))}catch(e){}
+try{if(localStorage.getItem(LEGK)===null)localStorage.setItem(LEGK,TINHA_DADOS?'1':'0')}catch(e){}
+const ehLegado=()=>{try{return localStorage.getItem(LEGK)==='1'}catch(e){return false}};
+const gravaDisp=()=>{try{localStorage.setItem(DK,JSON.stringify(DISP))}catch(e){}};
+const UMENUS=[['mov','🐂','Animais'],['fin','💲','Financeiro'],['gest','⚙️','Gestão']];
+const TELA_MENU={arrend:'mov',lotes:'mov',estoque:'mov',entrada:'mov',saida:'mov',morte:'mov',transf:'mov',historico:'mov',despesas:'fin',faturas:'fin',caixa:'fin',gestao:'gest',config:'gest'};
+const apDe=id=>(DB.aparelhos||[]).find(a=>a.id===id);
+function acessoDe(id){const r={mov:false,fin:false,gest:false},a=apDe(id);if(!a)return r;String(a.menus||'').split(',').forEach(k=>{k=k.trim();if(k in r)r[k]=true});return r}
+const meuAcesso=()=>DISP?acessoDe(DISP.id):{mov:false,fin:false,gest:false};
+const temAlgum=ac=>UMENUS.some(([k])=>ac[k]);
+function podeTela(t){const k=TELA_MENU[t];if(!k)return true;return !!meuAcesso()[k]}
+const usuPendentes=()=>(DB.aparelhos||[]).filter(a=>!temAlgum(acessoDe(a.id))).length;
+const agoraIso=()=>new Date().toISOString();
+const codAp=id=>String(id||'').replace(/[^a-z0-9]/gi,'').slice(-6).toUpperCase();
+function tipoDetectado(){const ua=navigator.userAgent;if(/iPad/.test(ua)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1)||(/Android/.test(ua)&&!/Mobile/.test(ua)))return 'Tablet';if(/Android|iPhone|iPod|Mobile/.test(ua))return 'Celular';return 'Computador'}
+
+/* tela inicial sem nenhum menu liberado */
+function usuSemAcessoHTML(){if(!DISP||temAlgum(meuAcesso()))return '';
+  return `<div class="usuSem"><b>🔒 Aguardando liberação do acesso</b><span>Este aparelho (${esc(DISP.tipo||'')} · ${esc(DISP.nome)} · cód. ${codAp(DISP.id)}) ainda não foi liberado. Peça ao responsável para liberar em Gestão › Configurações › Usuários.</span>
+   <button class="bt sec" onclick="usuVerificar()">⟳ Verificar de novo</button><button class="bt verde" onclick="usuIdentificar(true)">📨 Solicitar acesso de novo</button></div>`}
+function usuVerificar(){toast('Verificando…');Promise.resolve(carregar()).then(()=>{if(!temAlgum(meuAcesso()))toast('Ainda não liberado');go(TELA)})}
+
+/* identificação do aparelho (1º acesso, ou pedir de novo) */
+function usuIdentificar(deNovo){if(document.querySelector('.apFundo'))return;let nome=(DISP&&DISP.nome)||'',tipo=(DISP&&DISP.tipo)||tipoDetectado();
+  const f=document.createElement('div');f.className='apFundo';
+  f.innerHTML=`<div class="apCx"><h3>${deNovo?'Solicitar acesso de novo':'Identificação do aparelho'}</h3>
+   <p class="mut">${deNovo?'Confira o nome e o tipo do aparelho e envie. O aparelho volta a aparecer em Gestão › Configurações › Usuários, aguardando liberação.':'Primeiro acesso neste aparelho. Informe o nome do responsável e o tipo do aparelho. Isso é perguntado só uma vez.'}</p>
+   ${deNovo?'':'<p class="mut">Abra o aplicativo sempre do mesmo jeito (pelo ícone na tela de início). Abrindo por outro caminho (link do WhatsApp, outro navegador, aba anônima), é tratado como outro aparelho.</p>'}
+   <label>Nome do responsável</label><input id="apNome" value="${esc(nome)}" autocomplete="off">
+   <label>Tipo do aparelho</label><div class="apTipos">${['Celular','Tablet','Computador'].map(t=>`<button type="button" data-t="${t}" class="${t===tipo?'on':''}">${t}</button>`).join('')}</div>
+   <div class="row">${deNovo?'<button class="bt verm" id="apX">Cancelar</button>':''}<button class="bt verde" id="apOk">${deNovo?'📨 Enviar':'Continuar'}</button></div></div>`;
+  document.body.appendChild(f);
+  f.querySelectorAll('.apTipos button').forEach(b=>b.onclick=()=>{tipo=b.dataset.t;f.querySelectorAll('.apTipos button').forEach(x=>x.classList.toggle('on',x===b))});
+  const x=f.querySelector('#apX');if(x)x.onclick=()=>f.remove();
+  f.querySelector('#apOk').onclick=()=>{nome=f.querySelector('#apNome').value.trim().toUpperCase();if(!nome)return toast('Informe o nome do responsável');if(!tipo)return toast('Escolha o tipo do aparelho');
+    const novo=!DISP;if(novo)DISP={id:'ap'+Date.now().toString(36)+Math.random().toString(36).slice(2,8),desde:agoraIso()};DISP.nome=nome;DISP.tipo=tipo;gravaDisp();
+    const leg=novo&&ehLegado(),ant=apDe(DISP.id)||{};
+    const reg=Object.assign({},ant,{id:DISP.id,nome,tipo,primeiro:ant.primeiro||agoraIso(),ultimo:agoraIso(),pedido:agoraIso(),ua:navigator.userAgent.slice(0,180)});
+    reg.menus=leg?'mov,fin,gest':(deNovo?'':(ant.menus||''));
+    try{localStorage.setItem(LEGK,'0')}catch(e){}
+    put('aparelhos',reg);f.remove();toast(leg?'Aparelho identificado ✓':'Pedido de acesso enviado');go('menu')};
+  setTimeout(()=>{const i=f.querySelector('#apNome');if(i&&!i.value)i.focus()},100)}
+
+/* depois de baixar da nuvem: aparelho excluído em Usuários pergunta de novo (fica aguardando); marca o último acesso do dia */
+function usuDepoisCarregar(){if(!DISP||!DB.apServ||FILA.length)return;
+  if(!apDe(DISP.id)){toast('O acesso deste aparelho foi excluído. Identifique-se de novo.');const n=DISP.nome,t=DISP.tipo;DISP=null;gravaDisp();if(TELA!=='menu')go('menu');usuIdentificar(false);const i=document.querySelector('#apNome');if(i)i.value=n||'';const b=document.querySelector(`.apTipos [data-t="${t}"]`);if(b)b.click();return}
+  const a=apDe(DISP.id);if(a.nome&&(a.nome!==DISP.nome||a.tipo!==DISP.tipo)){DISP.nome=a.nome;DISP.tipo=a.tipo||DISP.tipo;gravaDisp()}
+  if(String(a.ultimo||'').slice(0,10)!==hoje())put('aparelhos',Object.assign({},a,{ultimo:agoraIso()}));
+  if(!podeTela(TELA))go('menu');else if(TELA==='menu')menu()}
+
+/* ---------- tela de Usuários (tabela no padrão do app Funcionários) ---------- */
+const UT={ed:false,ord:{k:'nome',d:1}};
+const dtBr=iso=>iso?fmtD(String(iso).slice(0,10)):'—';
+function usuLista(){return (DB.aparelhos||[]).map(a=>{const ac=acessoDe(a.id);return {a,ac,meu:DISP&&a.id===DISP.id,pend:!temAlgum(ac)}})}
+function usuTela(){VOLTA=()=>go('gestao');const o=UT.ord,ed=UT.ed,nm=u=>String(u.a.nome||'').toLocaleLowerCase('pt-BR');
+  const L=usuLista().sort((x,y)=>{if(o.k==='nome')return nm(x).localeCompare(nm(y),'pt-BR')*o.d;return ((x.ac[o.k]?1:0)-(y.ac[o.k]?1:0))*o.d||nm(x).localeCompare(nm(y),'pt-BR')});
+  const th=(k,t,ic)=>`<th class="${k==='nome'?'':'c'}${o.k===k?' ord':''}" onclick="usuOrd('${k}')"><span class="sa">${o.k===k?(o.d>0?'▲':'▼'):'⇅'}</span>${ic?ic+'<br>':''}${t}</th>`;
+  const cel=(u,k)=>{const on=!!u.ac[k];return ed?`<td class="c"><button type="button" class="uCk ${on?'on':'off'}" onclick="usuTg('${u.a.id}','${k}')">${on?'✓':'✕'}</button></td>`:`<td class="c">${on?'<span class="uOn">✓</span>':'<span class="uOff">✕</span>'}</td>`};
+  $('#cx').innerHTML=`<div class="card"><h3>👤 Usuários</h3>
+   <p class="mut">Aparelho novo fica <b>aguardando aprovação</b> (linha vermelha), sem nenhum menu, até ser liberado aqui. Toque em ✏️ Editar e marque os quadrados (verde = liberado). Toque no nome para Liberar todos, Tirar todos ou Excluir.</p>
+   <button class="bt ${ed?'verde':'amar'} uEdBt" onclick="UT.ed=!UT.ed;usuTela()">${ed?'🔒 Concluir edição':'✏️ Editar'}</button>
+   ${L.length?`<div style="overflow-x:auto"><table class="tUsu"><thead><tr>${th('nome','Usuário')}${UMENUS.map(([k,ic,t])=>th(k,t,ic)).join('')}</tr></thead><tbody>
+    ${L.map(u=>`<tr class="${u.pend?'uPendL':''}"><td class="uNome" onclick="usuFicha('${u.a.id}')"><b>${esc(u.a.nome||'(sem nome)')}</b><small>${esc(u.a.tipo||'Aparelho')} · ${codAp(u.a.id)}${u.meu?' · este':''}</small>${u.pend?'<small class="neg">Aguardando aprovação</small>':''}</td>${UMENUS.map(([k])=>cel(u,k)).join('')}</tr>`).join('')}
+   </tbody></table></div>`:'<p class="mut">Nenhum aparelho identificado ainda.</p>'}
+   <p class="mut" style="margin-top:10px">🐂 Animais: Parceiros e Lotes, Entrada, Saídas/Transf, Morte e Movimentações · 💲 Financeiro: Contas à pagar/pago, Faturas e Caixa · ⚙️ Gestão: entra com a senha da Gestão.</p></div>`}
+function usuOrd(k){UT.ord={k,d:UT.ord.k===k?-UT.ord.d:(k==='nome'?1:-1)};usuTela()}
+function usuGrava(id,ac){const a=apDe(id);if(!a)return;put('aparelhos',Object.assign({},a,{menus:UMENUS.map(([k])=>k).filter(k=>ac[k]).join(','),por:(DISP&&DISP.nome)||''}));if(TELA==='config')usuTela()}
+function usuTg(id,k){const ac=acessoDe(id);ac[k]=!ac[k];if(DISP&&id===DISP.id&&k==='gest'&&!ac[k])return toast('Não dá para tirar a Gestão do próprio aparelho');usuGrava(id,ac)}
+function usuFicha(id){const u=usuLista().find(x=>x.a.id===id);if(!u)return;const m=document.createElement('div');m.className='modal';
+  m.innerHTML=`<div class="box usuF"><h3 style="margin:0 0 4px">${esc(u.a.nome||'')}</h3><div class="mut" style="font-size:.85rem">${esc(u.a.tipo||'Aparelho')} · código ${codAp(id)} · desde ${dtBr(u.a.primeiro)} · último acesso ${dtBr(u.a.ultimo)}${u.meu?' · <b>este aparelho</b>':''}${u.pend?' · <b style="color:#b71c1c">aguardando aprovação</b>':''}</div>
+   <div class="row" style="margin-top:12px"><button class="bt az" id="fT">✓ Liberar todos</button><button class="bt verm" id="fN">✕ Tirar todos</button></div>
+   <div class="row">${u.meu?'':'<button class="bt verm" id="fE">🗑 Excluir</button>'}<button class="bt verm" id="fX">Fechar</button></div></div>`;
+  document.body.appendChild(m);const q=s=>m.querySelector(s);
+  m.onclick=e=>{if(e.target===m)m.remove()};q('#fX').onclick=()=>m.remove();
+  q('#fT').onclick=()=>{m.remove();usuGrava(id,{mov:true,fin:true,gest:true})};
+  q('#fN').onclick=()=>{m.remove();if(u.meu)return toast('Não dá para tirar o acesso do próprio aparelho');usuGrava(id,{mov:false,fin:false,gest:false})};
+  if(q('#fE'))q('#fE').onclick=()=>{m.remove();confirmar(`Excluir o aparelho ${esc(u.a.nome||'')} (${esc(u.a.tipo||'')} · ${codAp(id)})? Ele sai da lista e perde o acesso. Para voltar, a pessoa terá de se identificar de novo e aguardar aprovação.`,()=>{del('aparelhos',id);toast('Aparelho excluído');usuTela()})}}
+
+if(!DISP)setTimeout(()=>usuIdentificar(false),400);
+
+let telaIni='menu';try{const vp=sessionStorage.getItem('voltarPara');sessionStorage.removeItem('voltarPara');if(vp&&TELAS[vp]&&vp!=='gestao'&&vp!=='config')telaIni=vp;
   const rp=sessionStorage.getItem('recarregadoPara');if(rp&&rp.split('|')[0]===APP_VERSAO&&Date.now()-(+rp.split('|')[1]||0)<60000)setTimeout(()=>toast('App atualizado para v'+APP_VERSAO+' ✓'),600)}catch(e){}
 go(telaIni);carregar();
 setTimeout(checarVersao,3000);setInterval(()=>{if(document.visibilityState==='visible')checarVersao()},30000);

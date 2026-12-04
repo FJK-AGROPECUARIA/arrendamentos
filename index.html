@@ -156,6 +156,15 @@ tr.tot td{font-weight:800;background:var(--chip);border-bottom:0}
 .gHoje{display:inline-block;margin-top:6px;border:0;border-radius:8px;background:#2e7d32;color:#fff;font:inherit;font-size:.8rem;font-weight:700;padding:4px 12px;cursor:pointer}
 a{color:var(--accent)}
 </style>
+<style id="fjkTecPadrao">/* teclado numérico no padrão FJK (igual Funcionários / Gestão FJK / Tratos) */
+html body #tecNum:not(.tnLet){max-width:420px;background:#f3f4f5;border-top:3px solid #9fb81c;border-radius:16px 16px 0 0;padding:6px 8px calc(8px + env(safe-area-inset-bottom,0px))}
+html body #tecNum:not(.tnLet) .tnTit{font-weight:700;font-size:.92rem;color:#11253d;margin:0 6px 4px}
+html body #tecNum .tnG{gap:5px}html body #tecNum .tnB{grid-template-columns:1fr 1fr 1.4fr;gap:5px;margin-top:5px}
+html body #tecNum .tnG button{height:auto;min-height:44px;padding:4px 0;font-size:21px;font-weight:600;border:1px solid #dde1e5;border-radius:9px;background:#fff;box-shadow:0 1px 0 #dde1e5;color:#11253d}
+html body #tecNum .tnG button.tnCin{background:#e6e9ec;font-size:.95rem}
+html body #tecNum .tnB button{height:auto;min-height:44px;border-radius:9px;font-size:.95rem;border:1px solid #dde1e5}
+html body #tecNum .tnB .tnVol{background:#e6e9ec;color:#11253d}html body #tecNum .tnB .tnCan{background:#c62828;border-color:#c62828;color:#fff}html body #tecNum .tnB .tnOk{background:#1f8f4e;border-color:#1f8f4e;color:#fff;font-size:1.1rem}
+</style>
 <style id="fjkMaiusc">/* tudo do app em LETRA MAIÚSCULA, com letras um pouco menores (proporção) */
 body,body *{text-transform:uppercase!important}::placeholder{text-transform:uppercase}
 html{font-size:14.5px}body{font-size:15px!important}
@@ -208,7 +217,7 @@ let FILA=[];try{FILA=JSON.parse(localStorage.getItem(LS+'_fila'))||[]}catch(e){}
 const api=()=>{try{return localStorage.getItem(LS+'_url')||API_URL}catch(e){return API_URL}};
 let enviando=false,online=null;
 function salvarFila(){try{localStorage.setItem(LS+'_fila',JSON.stringify(FILA))}catch(e){}}
-const APP_VERSAO='83';
+const APP_VERSAO='84';
 function status(){const e=$('#st');if(!e)return;e.className='nuvem';e.hidden=false;
   const u=DB.ultSync?new Date(DB.ultSync):null;
   $('#hoje').textContent=(u?`Atualizado ${u.toLocaleDateString('pt-BR',{day:'2-digit',month:'2-digit'})} às ${u.toLocaleTimeString('pt-BR',{hour:'2-digit',minute:'2-digit'})}`:'Sem sincronizar')+' – v'+APP_VERSAO;
@@ -319,7 +328,7 @@ function cancelarForm(){if(VOLTA)return voltar();go(TELA);scrollTo(0,0)}
 function voltar(){const md=document.querySelector('.modal,.pk');if(md){md.remove();return}if(VOLTA){const f=VOLTA;VOLTA=null;f();scrollTo(0,0);return}go('menu')}
 const ICONES={estoque:'🐂',entrada:'⬇️',saida:'⬆️',morte:'✝️',transf:'🔁',despesas:'<span style="color:#fff;font-weight:900;font-family:Arial,sans-serif;line-height:1">$</span>',faturas:'🧾',historico:'<span style="display:inline-flex;align-items:center;gap:2px;line-height:1">🐂<span style="color:#fff;font-weight:900;font-family:Arial,sans-serif">⇄</span></span>',gestao:'⚙️',caixa:'💰',arrend:'<span style="display:inline-flex;align-items:flex-end;gap:1px;line-height:1"><svg viewBox="0 0 24 24" aria-hidden="true" style="width:1em;height:1em"><path d="M4 21V7.5L5.5 5 7 7.5V21M10.5 21V7.5L12 5l1.5 2.5V21M17 21V7.5L18.5 5 20 7.5V21" fill="#c9a26b" stroke="#7a4f21" stroke-width="1.3" stroke-linejoin="round"/><path d="M2.5 10.5h19M2.5 16h19" stroke="#7a4f21" stroke-width="2.2" stroke-linecap="round"/></svg>🐂</span>',lotes:'🏷️'};
 const CORES={estoque:'#6d4321',entrada:'#2e8b3d',saida:'#c62828',morte:'#5f6b73',transf:'#7b3fa0',despesas:'#2c4f7c',faturas:'#3f80c4',historico:'#2f8fa8',arrend:'#ae8a63',lotes:'#b0782a',gestao:'#11253d',caixa:'#8a6a1c'};
-function go(t){TELA=t;VOLTA=null;document.body.classList.toggle('naInicio',t==='menu');
+function go(t){TELA=t;VOLTA=null;if(t==='gestao')GSUB='';document.body.classList.toggle('naInicio',t==='menu');
   if(t==='menu'){FL={loc:'',prop:'',inat:false};FAT={};DSF={};CXF='';CXM='';menu()}else{
     $('#app').innerHTML=`<div class="tela"><button class="barra" onclick="voltar()"><span>☰ ${ICONES[t]} ${TITULOS[t]}</span><span>◀ voltar</span></button><div id="cx"></div></div>`;
     TELAS[t]()}
@@ -807,7 +816,7 @@ function addConta(p){const m=document.createElement('div');m.className='modal';m
   m.querySelector('#ncS').onclick=()=>{const n=$('#ncN').value.trim().toUpperCase();if(!n)return toast('Informe o nome');if(contasDe(p).includes(n))return toast('Conta já cadastrada');put('contas',{id:idConta(p,n),prop:p,nome:n});m.remove();gestao()}}
 function delConta(id){confirmar('Excluir esta conta?',()=>{del('contas',id);gestao()})}
 
-/* ===================== GESTÃO (senha 0000) ===================== */
+/* ===================== GESTÃO (senha na nuvem; padrão 2020) ===================== */
 function fmtMoeda(v){v=+v;if(!v&&v!==0||v===0)return'';return 'R$ '+v.toLocaleString('pt-BR',{minimumFractionDigits:2,maximumFractionDigits:2})}
 function mv(id){const e=$('#'+id);if(!e)return 0;const d=(e.value||'').replace(/\D/g,'');return d?+d/100:0}
 function smv(id,v){const e=$('#'+id);if(e)e.value=(v===''||v==null||!+v)?'':fmtMoeda(Math.round(+v*100)/100)}
@@ -823,13 +832,7 @@ function selPicker(sel){if(sel.parentNode.classList.contains('selW'))return;cons
     m.onclick=e=>{const i=e.target.closest('.pkI');if(i){sel.value=i.dataset.v;sel.dispatchEvent(new Event('change',{bubbles:true}))}if(i||e.target===m||e.target.closest('.pkX'))m.remove()};
     const on=m.querySelector('.on');if(on)on.scrollIntoView({block:'center'})}}
 function confirmar(txt,fn){const m=document.createElement('div');m.className='modal';m.innerHTML=`<div class="box"><p><b>${txt}</b></p><div class="row"><button class="bt sec" id="cN">Cancelar</button><button class="bt" id="cS">Confirmar</button></div></div>`;document.body.appendChild(m);m.querySelector('#cN').onclick=()=>m.remove();m.querySelector('#cS').onclick=()=>{m.remove();fn()};return false}
-function pedirSenha(){let p='';const fd=document.createElement('div');fd.style.cssText='position:fixed;inset:0;z-index:100001;background:rgba(17,37,61,.55)';
-  const k=document.createElement('div');k.id='tecSen';k.className='on';
-  k.innerHTML=`<div class="tnTit" style="display:flex;justify-content:space-between;align-items:center"><span>Senha da Gestão</span><b id="pin" style="letter-spacing:5px;font-size:18px">○○○○</b></div><div class="tnG">${[1,2,3,4,5,6,7,8,9].map(x=>`<button type="button" data-k="${x}">${x}</button>`).join('')}<button type="button" class="tnCin" data-k="limpar">Limpar</button><button type="button" data-k="0">0</button><button type="button" class="tnCin" data-k="bs">⌫</button></div><div class="tnB"><button type="button" class="tnCan" data-k="cancelar">✕ Cancelar</button><button type="button" class="tnVol" data-k="cancelar">↰ Voltar</button><button type="button" class="tnOk" data-k="ok">✓ Entrar</button></div>`;
-  document.body.append(fd,k);const ovf=document.body.style.overflow;document.body.style.overflow='hidden';
-  const fim=()=>{fd.remove();k.remove();document.body.style.overflow=ovf},pin=()=>{k.querySelector('#pin').textContent='●'.repeat(p.length)+'○'.repeat(Math.max(0,4-p.length))};
-  const tenta=()=>{if(p==='0000'){fim();go('gestao')}else{p='';pin();toast('Senha incorreta')}};
-  fd.onclick=fim;k.onclick=e=>{const b=e.target.closest('button[data-k]');if(!b)return;const x=b.dataset.k;if(x==='cancelar')return fim();if(x==='ok')return tenta();if(x==='bs')p=p.slice(0,-1);else if(x==='limpar')p='';else if(p.length<4)p+=x;pin();if(p.length===4)tenta()}}
+function pedirSenha(){FJKAC.pedirSenha('gestao','Senha da Gestão',()=>go('gestao'))}
 /* ===================== LOCAL / LOTES (arrendamentos e lotes juntos) ===================== */
 let FL={loc:'',prop:'',inat:false};
 function telaLocais(){setTimeout(syncSels);VOLTA=FL.inat?()=>{FL.inat=false;telaLocais()}:null;
@@ -985,18 +988,25 @@ function salvarLote(){const id=$('#lId').value;
   toast('Salvo ✓');telaLocais()}
 
 /* ===================== GESTÃO ===================== */
-function gestao(){
-  $('#cx').innerHTML=`<div class="card"><h3>Proprietários</h3><div id="gP"></div>
-   <div class="row" style="margin-top:8px"><input id="nP" placeholder="Novo proprietário"><button class="bt sm" onclick="addProp()">+ Adicionar</button></div></div>
-  <div class="card"><h3>Conexão com a planilha (Google Script)</h3>
+let GSUB='';
+const GSUBS={prop:['🏷️','Proprietários','#6d4321'],plan:['🔗','Planilha','#2c4f7c'],usu:['👤','Usuários','#8a5a12'],sen:['🔑','Senhas','#5f6b73'],bkp:['☁️','Backup','#2f8fa8']};
+function gestao(sub){if(sub!==undefined)GSUB=sub;const g=GSUBS[GSUB];
+  const br=document.querySelector('.barra span');if(br)br.innerHTML='☰ ⚙️ Gestão'+(g?' › '+g[1]:'');
+  VOLTA=g?()=>gestao(''):null;
+  if(!g){$('#cx').innerHTML=`<div class="tiles">${Object.entries(GSUBS).map(([k,x])=>`<button style="--c:${x[2]}" onclick="gestao('${k}')"><span class="gIc">${x[0]}</span><span>${x[1]}</span></button>`).join('')}</div>`;return}
+  if(GSUB==='usu'){$('#cx').innerHTML='<div class="card"><h3>Usuários</h3><div id="gUsu"></div></div>';FJKAC.usuarios($('#gUsu'));return}
+  if(GSUB==='sen'){$('#cx').innerHTML='<div class="card"><h3>Senhas</h3><div id="gSen"></div></div>';FJKAC.senhas($('#gSen'));return}
+  if(GSUB==='plan'){$('#cx').innerHTML=`<div class="card"><h3>Conexão com a planilha (Google Script)</h3>
    <label>Link do Google Script (/exec)</label><input id="gU" value="${api()}" placeholder="https://script.google.com/macros/s/.../exec">
    <button class="bt sec" onclick="try{localStorage.setItem(LS+'_url',$('#gU').value.trim())}catch(e){};carregar();toast('Link salvo')">Salvar link e sincronizar</button>
    <p class="mut">Pendentes de envio: <b>${FILA.length}</b>${DB.planilha?` · <a href="${DB.planilha}" target="_blank">abrir planilha</a>`:''}</p>
    ${api()&&DB.servidorVazio?'<div class="hint">A planilha está vazia. Envie os parceiros, lotes e saldos iniciais para ela:</div><button class="bt" onclick="enviarTudo();gestao()">Enviar dados iniciais para a planilha</button>':''}
-   <button class="bt sec" onclick="carregar();toast('Sincronizando...')">Sincronizar agora</button></div>
-  <div class="card"><h3>Backup</h3>
+   <button class="bt sec" onclick="carregar();toast('Sincronizando...')">Sincronizar agora</button></div>`;return}
+  if(GSUB==='bkp'){$('#cx').innerHTML=`<div class="card"><h3>Backup</h3>
    <p class="mut">Salva o banco de dados e os códigos do sistema na pasta <b>FJK - GESTAO DE PARCERIAS</b> do Google Drive. O automático é feito todo dia às 2h. Ficam guardados os 20 mais recentes de cada (manual e automático).</p>
-   <button class="bt verde" id="btBackup" onclick="fazerBackup()">☁️ Fazer backup agora</button></div>`;
+   <button class="bt verde" id="btBackup" onclick="fazerBackup()">☁️ Fazer backup agora</button></div>`;return}
+  $('#cx').innerHTML=`<div class="card"><h3>Proprietários</h3><div id="gP"></div>
+   <div class="row" style="margin-top:8px"><input id="nP" placeholder="Novo proprietário"><button class="bt sm" onclick="addProp()">+ Adicionar</button></div></div>`;
   $('#gP').innerHTML=DB.props.map(p=>`<div class="list-it" style="display:block"><div style="display:flex;justify-content:space-between;align-items:center"><b>${p}</b><span class="mut">${DB.lotes.filter(l=>l.prop===p&&l.ativo).reduce((s,l)=>s+saldo(l.id),0)} cab</span></div>
    <div style="display:flex;flex-wrap:wrap;gap:6px;margin-top:6px">${DB.contas.filter(c=>c.prop===p).map(c=>`<span class="tag" style="display:inline-flex;align-items:center;gap:6px;padding:4px 8px">${esc(c.nome)}<a style="color:var(--err);font-weight:800;cursor:pointer" onclick="delConta('${c.id}')">✕</a></span>`).join('')}
    <button class="bt sm" style="margin:0;height:30px;padding:0 10px;width:auto" onclick="addConta('${p}')">+ Conta</button></div></div>`).join('');
@@ -1061,7 +1071,7 @@ if('serviceWorker' in navigator&&location.protocol==='https:'){
   // prepara já ao aparecer na tela (assim o "Próximo" do teclado do aparelho também abre o teclado próprio, em celular e tablet)
   const prepTodos = () => document.querySelectorAll('input:not([data-tn-modo]),textarea:not([data-tn-modo])').forEach(el => { if (eNum(el)) prep(el); });
   new MutationObserver(prepTodos).observe(document.documentElement, {childList:true, subtree:true}); prepTodos();
-  const rotulo = el => { const c = el.closest('.fc, .bfC2, .bfC, label, td, .campo') || el.parentElement; let l = c?.querySelector?.('label') || el.previousElementSibling;
+  const rotulo = el => { const pv = el.previousElementSibling; if (pv && pv.tagName === 'LABEL') return pv.textContent.trim(); if (el.id) { const lf = document.querySelector('label[for="' + el.id + '"]'); if (lf) return lf.textContent.trim(); } const c = el.closest('.fc, .bfC2, .bfC, label, td, .campo') || el.parentElement; let l = c?.querySelector?.('label') || el.previousElementSibling;
     if (!l || l.tagName !== 'LABEL') { let e = el.closest('.lxW') || el; l = e.previousElementSibling; }
     let t = l && l.tagName === 'LABEL' ? [...l.childNodes].filter(n => n.nodeType === 3 || !n.classList?.contains('bmodo')).map(n => n.textContent).join('') : '';
     t = t.replace(/\*/g, '').trim(); if (!t || /^buscar/i.test(t)) t = (el.placeholder || el.title || t).replace(/^digite (o|a)\s*/i, '');
@@ -1224,6 +1234,138 @@ if('serviceWorker' in navigator&&location.protocol==='https:'){
   document.addEventListener('focusin', e => { const i = e.target; if (i instanceof HTMLInputElement && i.type === 'date' && i.closest('.dataBR')) { try { i.blur(); } catch(_) {} } }, true);
   document.addEventListener('keydown', e => { if (ov && e.key === 'Escape') fecha(); });
   window.calFJK = abre;
+})();
+</script>
+<script>window.FJK_SIS='parcerias';window.FJK_SENHA_PADRAO='2020';window.FJK_SENHAS=['gestao'];</script>
+<script>/* ===== FJK · ACESSO POR APARELHO, USUÁRIOS E SENHAS (cadastro único do menu Gestão FJK) =====
+   Só entra o aparelho cadastrado e liberado para este sistema; quem só pediu liberação não vê nada; aparelho excluído perde o acesso.
+   Senhas da Gestão e de alteração ficam na nuvem (valem em todos os aparelhos). */
+(function(){
+  const SIS=window.FJK_SIS,PAD=window.FJK_SENHA_PADRAO||'2020',API='https://script.google.com/macros/s/AKfycbxRJfliSlOA0fprXDY4nF7SBQ0o-wAGxtxYoImIgwz-wQf5sNLhaRA1Vax2OKo7L9dnlg/exec';
+  const NOME_SIS={parcerias:'Parcerias',abastecimentos:'Abastecimentos'}[SIS]||SIS;
+  const ler=(k,p)=>{try{const v=localStorage.getItem(k);return v==null?p:JSON.parse(v)}catch(e){return p}},gravar=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}};
+  const esc=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+  const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,8),agora=()=>new Date().toISOString();
+  const CK='fjkAcessoCache';let disp=ler('fjkMenuDisp',null),cache=ler(CK,null),liberado=false;
+  const css=document.createElement('style');css.textContent=`
+  #fjkAc{position:fixed;inset:0;z-index:2147483000;background:#eef1f3;display:flex;align-items:center;justify-content:center;padding:18px}
+  #fjkAc .fjkCx,.fjkJan .fjkCx{background:#fff;border-radius:16px;max-width:430px;width:100%;padding:16px;box-shadow:0 10px 30px rgba(0,0,0,.18);border-top:5px solid #9fb81c;box-sizing:border-box}
+  #fjkAc h3,.fjkJan h3{margin:0 0 8px;color:#11253d;font-size:1rem}#fjkAc p,.fjkJan p{margin:0 0 12px;color:#4d5a64;font-size:.82rem;line-height:1.35}
+  #fjkAc .fjkRot{display:block;font-size:.68rem;font-weight:700;color:#5c6770;margin:8px 0 4px}#fjkAc input{width:100%;box-sizing:border-box;font-size:16px;padding:10px 12px;border:2px solid #dfe5ea;border-radius:10px}
+  #fjkAc .fjkCh{display:flex;gap:6px}#fjkAc .fjkCh button{flex:1;min-height:42px;border:2px solid #dfe5ea;background:#fff;border-radius:10px;font-weight:700;font-size:.78rem}#fjkAc .fjkCh button.sel{background:#2f6b2c;border-color:#2f6b2c;color:#fff}
+  #fjkAc .fjkBt,.fjkJan .fjkBt{display:flex;flex-direction:column;gap:8px;margin-top:12px}#fjkAc .fjkBt button,.fjkJan .fjkBt button{min-height:44px;border:0;border-radius:10px;font-weight:800;font-size:.85rem;cursor:pointer}
+  .fjkJan .fjkBt{flex-direction:row}.fjkJan .fjkBt button{flex:1}
+  #fjkAc .fjkVd,.fjkJan .fjkVd{background:#1f8f4e;color:#fff}#fjkAc .fjkAz{background:#1565c0;color:#fff}#fjkAc .fjkCz{background:#e9edf0;color:#11253d}.fjkJan .fjkVm{background:#c62828;color:#fff}#fjkAc .fjkMsg{color:#c62828;font-weight:700;font-size:.78rem;min-height:1em}
+  .fjkJan{position:fixed;inset:0;z-index:2147482000;background:rgba(17,37,61,.55);display:flex;align-items:center;justify-content:center;padding:18px}
+  /* teclado numérico padrão FJK (igual Funcionários / Gestão FJK) */
+  .fjkTecF{position:fixed;inset:0;z-index:2147482500;background:rgba(17,37,61,.35)}
+  .fjkTec{position:fixed;bottom:0;left:50%;transform:translateX(-50%);z-index:2147482600;width:100%;max-width:420px;box-sizing:border-box;background:#f3f4f5;border-top:3px solid #9fb81c;border-radius:16px 16px 0 0;padding:6px 8px calc(8px + env(safe-area-inset-bottom,0px));box-shadow:0 -4px 16px rgba(0,0,0,.18);user-select:none;-webkit-user-select:none}
+  .fjkTec .tecTopo{display:flex;justify-content:space-between;align-items:baseline;gap:8px;padding:0 6px 4px;font-weight:700;font-size:.92rem;color:#11253d}
+  .fjkTec .tecTopo span{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.fjkTec .tecTopo b{font-size:1.45rem;letter-spacing:.04em;white-space:nowrap}
+  .fjkTec .tecGrade{display:grid;grid-template-columns:repeat(3,1fr);gap:5px}
+  .fjkTec button{min-height:44px;padding:4px 0;font-size:21px;font-weight:600;border:1px solid #dde1e5;border-radius:9px;background:#fff;box-shadow:0 1px 0 #dde1e5;color:#11253d;touch-action:manipulation;cursor:pointer}
+  .fjkTec button:active{background:#dfe4e7}.fjkTec button.tecSec{background:#e6e9ec;font-size:.95rem}
+  .fjkTec .tecAcoes{display:grid;grid-template-columns:1fr 1fr 1.4fr;gap:5px;margin-top:5px}
+  .fjkTec .tecOk{background:#1f8f4e;border-color:#1f8f4e;color:#fff;font-size:1.1rem}.fjkTec .tecCan{background:#c62828;border-color:#c62828;color:#fff;font-size:.95rem}
+  /* telas Usuários / Senhas */
+  .fjkUsu .fjkTop{display:flex;gap:6px;align-items:center;margin-bottom:8px;flex-wrap:wrap}.fjkUsu .fjkTop small{color:#5c6770;font-size:11px;flex:1}
+  .fjkUsu .fjkAtu{min-height:34px;border:1px solid #cfd8dc;border-radius:9px;background:#fff;font-weight:700;font-size:.75rem;padding:0 10px;cursor:pointer}
+  .fjkUsu .fjkTb{width:100%;overflow-x:auto}.fjkUsu table{width:100%;border-collapse:collapse;font-size:12px}
+  .fjkUsu th{font-size:9.5px;letter-spacing:0;color:#5c6770;font-weight:800;padding:7px 4px;border-bottom:2px solid #e3e8ec;text-align:left;white-space:nowrap;cursor:pointer;user-select:none}
+  .fjkUsu td{padding:6px 3px;border-bottom:1px solid #eef1f3;vertical-align:middle}.fjkUsu td.c,.fjkUsu th.c{text-align:center}.fjkUsu td.nw{white-space:nowrap}
+  .fjkUsu .st{display:inline-block;border-radius:20px;padding:2px 6px;font-size:9.5px;font-weight:800;white-space:nowrap}.fjkUsu .st.ok{background:#e3f4e6;color:#1f7a3a}.fjkUsu .st.pd{background:#fff3df;color:#9a5b00}
+  .fjkUsu .ac{min-height:30px;border:0;border-radius:8px;font-weight:800;font-size:10px;padding:0 7px;color:#fff;cursor:pointer;white-space:nowrap}.fjkUsu .ac.lib{background:#1f8f4e}.fjkUsu .ac.blq{background:#c62828}
+  .fjkUsu tr.eu td{background:#f4f9e6}.fjkUsu td small.tp{display:block;font-size:9.5px;color:#5c6770;margin-top:1px}.fjkUsu td b{font-weight:700;color:#11253d}
+  .fjkSen .lin{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:10px 0;border-bottom:1px solid #eef1f3}.fjkSen .lin b{font-size:.85rem;color:#11253d}.fjkSen .lin small{display:block;color:#5c6770;font-size:.7rem;margin-top:2px}
+  .fjkSen .alt{min-height:38px;border:0;border-radius:9px;background:#1565c0;color:#fff;font-weight:800;font-size:.75rem;padding:0 12px;cursor:pointer;white-space:nowrap}`;
+  document.head.appendChild(css);
+  const travar=v=>{try{document.documentElement.style.overflow=v?'hidden':'';document.body.style.overflow=v?'hidden':''}catch(e){}};
+  /* teclado numérico (senha ou valor novo) */
+  function teclado(tit,senha,ok){let v='';const fu=document.createElement('div');fu.className='fjkTecF';const t=document.createElement('div');t.className='fjkTec';
+    t.innerHTML=`<div class="tecTopo"><span>${esc(tit)}</span><b class="sVal"></b></div><div class="tecGrade">${[1,2,3,4,5,6,7,8,9].map(n=>`<button type="button" data-s="${n}">${n}</button>`).join('')}<button type="button" class="tecSec" data-s="l">Limpar</button><button type="button" data-s="0">0</button><button type="button" class="tecSec" data-s="x">⌫</button></div><div class="tecAcoes"><button type="button" class="tecCan" data-s="c">✕ Cancelar</button><button type="button" class="tecSec" data-s="v">↰ Voltar</button><button type="button" class="tecOk" data-s="ok">✓ ${senha?'Entrar':'OK'}</button></div>`;
+    document.body.append(fu,t);travar(true);
+    const fim=r=>{fu.remove();t.remove();document.removeEventListener('keydown',kd,true);if(!document.querySelector('.fjkJan,#fjkAc'))travar(false);if(r!=null)ok(r)};
+    const mostrar=()=>t.querySelector('.sVal').textContent=senha?('●'.repeat(v.length)+'○'.repeat(Math.max(0,senha.length-v.length))):(v||'—');mostrar();
+    const msg=x=>t.querySelector('.tecTopo span').textContent=x;
+    const testa=()=>{if(!senha){if(v.length<4){msg('Mínimo de 4 números');return}fim(v);return}if(v===senha)fim(true);else{msg('Senha incorreta');v='';mostrar()}};
+    t.addEventListener('pointerdown',e=>e.preventDefault());
+    t.addEventListener('click',e=>{const b=e.target.closest('[data-s]');if(!b)return;const s=b.dataset.s;
+      if(s==='c'||s==='v'){fim(null);return}if(s==='x')v=v.slice(0,-1);else if(s==='l')v='';else if(s==='ok'){testa();return}else if(v.length<8)v+=s;mostrar();if(senha&&v.length===senha.length)testa()});
+    fu.addEventListener('click',()=>fim(null));
+    const kd=e=>{if(/^\d$/.test(e.key)){e.preventDefault();e.stopPropagation();t.querySelector(`[data-s="${e.key}"]`).click()}else if(e.key==='Backspace'){e.preventDefault();t.querySelector('[data-s=x]').click()}else if(e.key==='Enter'){e.preventDefault();t.querySelector('[data-s=ok]').click()}else if(e.key==='Escape')fim(null)};
+    document.addEventListener('keydown',kd,true)}
+  function janela(html,montar){const j=document.createElement('div');j.className='fjkJan';j.innerHTML=`<div class="fjkCx">${html}</div>`;document.body.appendChild(j);travar(true);
+    const fechar=()=>{j.remove();if(!document.querySelector('.fjkJan,#fjkAc,.fjkTec'))travar(false)};if(montar)montar(j,fechar);return fechar}
+  function confirmar(tit,txt,rot,cor,fn){janela(`<h3>${esc(tit)}</h3><p>${txt}</p><div class="fjkBt"><button type="button" class="fjkVm" data-x>✕ Cancelar</button><button type="button" class="${cor}" data-ok>${rot}</button></div>`,(j,f)=>{j.querySelector('[data-x]').onclick=f;j.querySelector('[data-ok]').onclick=()=>{f();fn()}})}
+  /* nuvem */
+  async function buscar(){try{const r=await (await fetch(API+'?acao=listar&t='+Date.now(),{cache:'no-store'})).json();if(!r||!r.ok)return null;
+      const c={aparelhos:{},perms:{},cfg:{},em:Date.now()};['aparelhos','perms','cfg'].forEach(t=>(r.dados[t]||[]).forEach(x=>{if(x&&x.id)c[t][x.id]=x}));cache=c;gravar(CK,c);return c}catch(e){return null}}
+  const JN=new Set(['id','alt','por','altK']);
+  function carimbar(old,r){const ch=o=>{const x={};if(o)Object.keys(o).forEach(k=>{if(!JN.has(k))x[k]=JSON.stringify(o[k])});return x};const A=ch(old),N=ch(r),K=Object.assign({},old&&old.altK?old.altK:{});
+    if(old&&!old.altK)Object.keys(A).forEach(k=>K[k]=String(old.alt||''));new Set([...Object.keys(A),...Object.keys(N)]).forEach(k=>{if(A[k]!==N[k])K[k]=String(r.alt)});r.altK=K;return r}
+  async function gravarNuvem(tab,r){r=Object.assign({},r,{alt:agora()});carimbar(cache&&cache[tab]&&cache[tab][r.id],r);
+    try{const j=await (await fetch(API,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify({acao:'lote',ops:[{tab,dados:r}]})})).json();if(!(j&&j.ok))return false;
+      if(cache){(cache[tab]=cache[tab]||{})[r.id]=r;gravar(CK,cache)}return true}catch(e){return false}}
+  /* bloqueio */
+  const situacao=c=>{if(!disp)return 'semId';if(!c)return 'sem';const ap=(c.aparelhos||{})[disp.id];if(ap&&ap.del)return 'excl';const p=(c.perms||{})['perm-'+disp.id];return p&&!p.del&&(p.sis||[]).includes(SIS)?'ok':'pend'};
+  function tela(html,montar){let o=document.getElementById('fjkAc');if(!o){o=document.createElement('div');o.id='fjkAc';(document.body||document.documentElement).appendChild(o)}o.innerHTML=`<div class="fjkCx">${html}</div>`;if(montar)montar(o);travar(true)}
+  function some(){const o=document.getElementById('fjkAc');if(o){o.remove();travar(false)}}
+  function identificar(sol){let tipo=disp&&disp.tipo||'',nome=disp&&disp.nome||'';
+    tela(`<h3>${sol?'Solicitar acesso de novo':'Identificação do aparelho'}</h3><p>${sol?'Confira o responsável e o tipo do aparelho e envie. O pedido aparece em Usuários, aguardando liberação.':'Primeiro acesso neste aparelho. Informe o responsável e o tipo do aparelho. Depois, o acesso precisa ser liberado em Usuários.'}</p>
+      <span class="fjkRot">Responsável</span><input id="fjkAcNome" autocomplete="off" value="${esc(nome)}" placeholder="Nome do responsável">
+      <span class="fjkRot">Tipo do aparelho</span><div class="fjkCh">${['Celular','Tablet','Computador'].map(t=>`<button type="button" data-t="${t}" class="${tipo===t?'sel':''}">${t}</button>`).join('')}</div>
+      <div class="fjkMsg" id="fjkAcMsg"></div><div class="fjkBt"><button type="button" class="fjkVd" id="fjkAcOk">${sol?'📨 Enviar solicitação':'✓ Salvar'}</button>${sol?'<button type="button" class="fjkCz" id="fjkAcVolta">↰ Voltar</button>':''}</div>`,o=>{
+      o.querySelectorAll('.fjkCh button').forEach(b=>b.onclick=()=>{tipo=b.dataset.t;o.querySelectorAll('.fjkCh button').forEach(x=>x.classList.toggle('sel',x===b))});
+      const v=o.querySelector('#fjkAcVolta');if(v)v.onclick=()=>espera();
+      o.querySelector('#fjkAcOk').onclick=async()=>{nome=o.querySelector('#fjkAcNome').value.trim().toLocaleUpperCase('pt-BR');const m=o.querySelector('#fjkAcMsg');
+        if(!nome){m.textContent='Informe o responsável.';return}if(!tipo){m.textContent='Escolha o tipo do aparelho.';return}
+        disp={id:disp?disp.id:uid(),nome,tipo};gravar('fjkMenuDisp',disp);
+        const old=cache&&cache.aparelhos&&cache.aparelhos[disp.id]||{};const a=Object.assign({},old,{id:disp.id,nome,tipo,ua:navigator.userAgent.slice(0,180),ultimo:agora(),del:false,pedido:agora()});if(!a.primeiro)a.primeiro=agora();
+        m.textContent='Enviando…';const ok=await gravarNuvem('aparelhos',a);if(!ok){m.textContent='Sem internet. Tente de novo quando tiver sinal.';return}await buscar();checar()}})}
+  function espera(){tela(`<h3>🔒 Aguardando liberação do acesso</h3><p>Este aparelho (${esc(disp.tipo||'')} · ${esc(disp.nome||'')}) ainda não foi liberado para o ${esc(NOME_SIS)}. Peça para liberar em Usuários (aqui na Gestão de um aparelho já liberado, ou no menu Gestão FJK › Configurações).</p>
+      <div class="fjkMsg" id="fjkAcMsg"></div><div class="fjkBt"><button type="button" class="fjkAz" id="fjkAcVer">⟳ Verificar de novo</button><button type="button" class="fjkCz" id="fjkAcSol">📨 Solicitar acesso de novo</button></div>`,o=>{
+      o.querySelector('#fjkAcVer').onclick=async()=>{o.querySelector('#fjkAcMsg').textContent='Verificando…';const c=await buscar();if(!c)o.querySelector('#fjkAcMsg').textContent='Sem internet.';else checar()};
+      o.querySelector('#fjkAcSol').onclick=()=>identificar(true)})}
+  function checar(){const s=situacao(cache);if(s==='ok'){liberado=true;some();return}liberado=false;
+    if(s==='excl'){disp=null;gravar('fjkMenuDisp',null);identificar(false);return}
+    if(s==='semId'){identificar(false);return}
+    if(s==='sem'){tela(`<h3>Conferindo o acesso…</h3><p>O primeiro acesso deste aparelho precisa de internet.</p><div class="fjkBt"><button type="button" class="fjkAz" id="fjkAcVer">⟳ Tentar de novo</button></div>`,o=>{o.querySelector('#fjkAcVer').onclick=async()=>{await buscar();checar()}});return}
+    espera()}
+  /* senhas */
+  const regSen=()=>(cache&&cache.cfg&&cache.cfg['senhas-'+SIS])||{};
+  const senha=t=>{const v=regSen()[t];return v&&/^\d{4,8}$/.test(v)?v:PAD};
+  function pedirSenha(t,tit,ok){teclado(tit,senha(t),()=>ok())}
+  /* tela Usuários */
+  let ORD={c:'nome',d:1};
+  function usuarios(el){const linhas=()=>{const c=cache||{aparelhos:{},perms:{}};
+      return Object.values(c.aparelhos||{}).filter(a=>a&&!a.del).map(a=>{const p=(c.perms||{})['perm-'+a.id];const lib=!!(p&&!p.del&&(p.sis||[]).includes(SIS));return {a,lib,nome:a.nome||'',tipo:a.tipo||'',ult:a.ultimo||a.pedido||a.primeiro||'',sit:lib?1:0}})};
+    const dt=s=>{if(!s)return '—';const d=new Date(s);if(isNaN(d))return '—';const z=n=>String(n).padStart(2,'0');return z(d.getDate())+'/'+z(d.getMonth()+1)+'/'+String(d.getFullYear()).slice(2)+'<br>'+z(d.getHours())+':'+z(d.getMinutes())};
+    const desenha=msg=>{const L=linhas().sort((x,y)=>{const a=x[ORD.c],b=y[ORD.c];return (a>b?1:a<b?-1:0)*ORD.d||x.nome.localeCompare(y.nome)});
+      const th=(c,t,cl)=>`<th class="${cl||''}" data-o="${c}">${t} ${ORD.c===c?(ORD.d>0?'▲':'▼'):'⇅'}</th>`;
+      el.innerHTML=`<div class="fjkUsu"><div class="fjkTop"><small>${msg||`Aparelhos cadastrados no Gestão FJK. Liberado = tem acesso ao ${esc(NOME_SIS)}. ${L.filter(x=>x.lib).length} liberado(s) · ${L.filter(x=>!x.lib).length} aguardando.`}</small><button type="button" class="fjkAtu" data-atu>⟳ Atualizar</button></div>
+        <div class="fjkTb"><table><thead><tr>${th('nome','Responsável')}${th('ult','Últ. acesso','c')}${th('sit','Acesso','c')}</tr></thead><tbody>
+        ${L.map(x=>`<tr class="${disp&&disp.id===x.a.id?'eu':''}"><td><b>${esc(x.nome)}</b><small class="tp"><span class="st ${x.lib?'ok':'pd'}">${x.lib?'Liberado':'Aguardando'}</span> ${esc(x.tipo)}${disp&&disp.id===x.a.id?' · este aparelho':''}</small></td><td class="c nw">${dt(x.ult)}</td>
+          <td class="c">${x.lib?`<button type="button" class="ac blq" data-b="${esc(x.a.id)}">Bloquear</button>`:`<button type="button" class="ac lib" data-l="${esc(x.a.id)}">Liberar</button>`}</td></tr>`).join('')||'<tr><td colspan="3" class="c">Nenhum aparelho cadastrado.</td></tr>'}
+        </tbody></table></div></div>`};
+    const muda=async(id,lib)=>{desenha('Gravando…');await buscar();const c=cache||{aparelhos:{},perms:{}};const ap=c.aparelhos[id]||{};const p=Object.assign({id:'perm-'+id,disp:id,nomeDisp:ap.nome||'',sis:[]},c.perms['perm-'+id]||{});
+      const s=new Set(p.del?[]:(p.sis||[]));if(lib)s.add(SIS);else s.delete(SIS);p.sis=[...s];p.del=false;p.nomeDisp=ap.nome||p.nomeDisp;
+      const ok=await gravarNuvem('perms',p);desenha(ok?'':'Sem internet: não foi gravado. Tente de novo.');if(disp&&id===disp.id)checar()};
+    el.onclick=e=>{const o=e.target.closest('[data-o]');if(o){const c=o.dataset.o;ORD=ORD.c===c?{c,d:-ORD.d}:{c,d:1};desenha();return}
+      if(e.target.closest('[data-atu]')){desenha('Atualizando…');buscar().then(c=>desenha(c?'':'Sem internet.'));return}
+      const l=e.target.closest('[data-l]'),b=e.target.closest('[data-b]');const id=(l||b)&&(l||b).dataset[l?'l':'b'];if(!id)return;const ap=(cache.aparelhos||{})[id]||{};
+      if(l)confirmar('Liberar acesso',`Liberar o acesso ao ${esc(NOME_SIS)} para <b>${esc(ap.nome||'')}</b> (${esc(ap.tipo||'')})?`,'✓ Liberar','fjkVd',()=>muda(id,true));
+      else confirmar('Bloquear acesso',`Bloquear o acesso ao ${esc(NOME_SIS)} para <b>${esc(ap.nome||'')}</b> (${esc(ap.tipo||'')})?${disp&&disp.id===id?' <b>Este é o aparelho que você está usando.</b>':''}`,'Bloquear','fjkVm',()=>muda(id,false))};
+    desenha();buscar().then(c=>{if(c&&el.isConnected)desenha()})}
+  /* tela Senhas */
+  function senhas(el){const desenha=msg=>{el.innerHTML=`<div class="fjkSen"><p style="font-size:.78rem;color:#5c6770;margin:0 0 6px">${msg||'As senhas valem em todos os aparelhos.'}</p>
+      ${(window.FJK_SENHAS||['gestao','alterar']).map(t=>t==='gestao'?`<div class="lin"><div><b>Senha para entrar na Gestão</b><small>Pedida ao abrir a Gestão.</small></div><button type="button" class="alt" data-t="gestao">Alterar</button></div>`:`<div class="lin"><div><b>Senha para alterar registros</b><small>Pedida para editar ou excluir lançamentos já gravados.</small></div><button type="button" class="alt" data-t="alterar">Alterar</button></div>`).join('')}</div>`};
+    el.onclick=e=>{const b=e.target.closest('[data-t]');if(!b)return;const t=b.dataset.t,nm=t==='gestao'?'entrar na Gestão':'alterar registros';
+      teclado('Senha atual para '+nm,senha(t),()=>teclado('Nova senha (4 a 8 números)','',v=>teclado('Repita a nova senha',v,async()=>{desenha('Gravando…');await buscar();
+        const r=Object.assign({id:'senhas-'+SIS},regSen());r[t]=v;const ok=await gravarNuvem('cfg',r);desenha(ok?'Senha para '+nm+' alterada.':'Sem internet: a senha não foi alterada.')})))};
+    desenha()}
+  window.FJKAC={senha,pedirSenha,teclado,usuarios,senhas,confirmar,buscar,liberado:()=>liberado};
+  const ini=()=>{checar();buscar().then(c=>{if(c)checar()});setInterval(()=>{if(navigator.onLine)buscar().then(c=>{if(c)checar()})},60000)};
+  if(document.body)ini();else document.addEventListener('DOMContentLoaded',ini);
 })();
 </script>
 </body>

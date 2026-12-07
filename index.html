@@ -224,7 +224,7 @@ let FILA=[];try{FILA=JSON.parse(localStorage.getItem(LS+'_fila'))||[]}catch(e){}
 const api=()=>{try{return localStorage.getItem(LS+'_url')||API_URL}catch(e){return API_URL}};
 let enviando=false,online=null;
 function salvarFila(){try{localStorage.setItem(LS+'_fila',JSON.stringify(FILA))}catch(e){}}
-const APP_VERSAO='92';
+const APP_VERSAO='93';
 function status(){const e=$('#st');if(!e)return;e.className='nuvem';e.hidden=false;
   const u=DB.ultSync?new Date(DB.ultSync):null;
   $('#hoje').textContent=(u?`Atualizado ${u.toLocaleDateString('pt-BR',{day:'2-digit',month:'2-digit'})} às ${u.toLocaleTimeString('pt-BR',{hour:'2-digit',minute:'2-digit'})}`:'Sem sincronizar')+' – v'+APP_VERSAO;
@@ -608,13 +608,13 @@ function pagBloco(a,ym,ta,sa,taC,saC,ajP,ajS){
     const dsc=aj&&/^Desconto/.test(aj.obs||'')&&r2(calc-aj.valor)>0.004?r2(calc-aj.valor):0,sub=r2(r2(tot)+dsc),ded=dsc||bq||ca,[Y,M]=ym.split('-').map(Number),prox=(M===12?'01/'+(Y+1):String(M+1).padStart(2,'0')+'/'+Y);
     const L=(t,v,c,x)=>`<div class="pgL${x?' '+x:''}"><span>${t}</span><b style="color:${c}">${v}</b></div>`;
     const st=pend>0.004?['À PAGAR','var(--err)']:[(bq&&!ps.length?'QUITADO':'PAGO'),'var(--ok)'];
-    return `<div class="pgB ${pend>0.004?'pgPend':'pgOk'}"><div class="pgH"><span>${nome} - <b style="color:${st[1]}">${st[0]}</b></span></div>
+    return `<div class="pgB ${pend>0.004?'pgPend':'pgOk'}"><div class="pgH"><span>${nome}</span></div>
     ${L('<b>Subtotal à pagar</b>',R$(sub),'var(--err)')}
     ${dsc?L('<span class="mut">(−) Desconto</span>','− '+R$(dsc),CC):''}${ca?L(`<span class="mut">(−) Crédito do mês anterior (${ymAnt(ym).slice(5)}/${ymAnt(ym).slice(0,4)})</span>`,'− '+R$(ca),CC):''}${bq?L('<span class="mut">(−) Quitado na planilha anterior</span>','− '+R$(bq),'var(--ok)'):''}
     ${ded?L('<b>Total à pagar no mês</b>',R$(Math.max(r2(sub-dsc-ca-bq),0)),'var(--err)','pgTot'):''}
     ${bq&&(pend>0.004||cred>0.004)?`<div class="pgL" style="cursor:pointer" onclick="infoCompl('${a.id}','${ym}','${tp}')"><span style="color:#3f80c4;font-weight:700;text-decoration:underline">ⓘ Mais informações (entradas e saídas do mês)</span></div>`:''}
     ${ps.length?`<div class="pgSec">Pagamentos</div>`+ps.map(p=>`<div class="pgL pgI"><span class="mut">${fmtD(p.data)} · ${esc(formaPag(p))} · ${esc(p.conta||'')}</span><button class="icb" onclick="editPag('${p.id}')">✏️</button><button class="icb del" onclick="delPag('${p.id}')">✕</button><b>${R$(p.valor)}</b></div>${p.obs?`<div class="pgObs">${esc(p.obs)}</div>`:''}`).join('')+L('<b>Valor pago</b>',R$(somaP(ps)),'var(--ok)','pgTot'):''}
-    ${pend>0.004?L('<b>Residual à pagar</b>',R$(pend),AZ,'pgRes pgResA'):cred>0.004?L(`<b>Crédito com parceiro</b><br><span class="mut" style="font-size:.8rem">Descontar em ${prox}</span>`,R$(cred),CC,'pgRes pgResC'):L('<b>Quitado</b>','<span style="font-weight:600;font-size:.8rem;color:var(--muted);margin-right:8px">Saldo à pagar</span>'+R$(0),'var(--ok)','pgRes pgResQ')}
+    ${pend>0.004?L('<b>Residual à pagar</b>',R$(pend),AZ,'pgRes pgResA'):(cred>0.004?L(`<b>Crédito com parceiro</b><br><span class="mut" style="font-size:.8rem">Descontar em ${prox}</span>`,R$(cred),CC,'pgRes pgResC'):'')+L('<b>Quitado</b>','<span style="font-weight:600;font-size:.8rem;color:var(--muted);margin-right:8px">Saldo à pagar</span>'+R$(0),'var(--ok)','pgRes pgResQ')}
     ${pend>0.004?`<div class="pgBt"><button class="bt sec" onclick="ajustarValor('${a.id}','${ym}','${tp}',${r2(calc)})">✏️ Editar${aj?' <small style="font-size:.72rem">(ajustado)</small>':''}</button><button class="bt verde" onclick="abrirPag('${a.id}','${ym}',${pend},'${tp}')">💵 Pagar</button></div>`:''}</div>`};
   return (r2(ta)>0||pagosDe(a.id,ym,'P').length?bloco('Aluguel do mês',ta,'P',taC,ajP):'')+(r2(sa)>0||pagosDe(a.id,ym,'S').length?bloco('Salário do mês',sa,'S',saC,ajS):'')}
 /* forma de pagamento (pagamentos antigos: conta de banco = PIX, DINHEIRO = DINHEIRO) */

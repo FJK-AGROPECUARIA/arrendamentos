@@ -144,6 +144,9 @@ tr.tot td{font-weight:800;background:var(--chip);border-bottom:0}
 .selW{position:relative}.selW select{pointer-events:none}
 .modal{position:fixed;inset:0;background:rgba(0,0,0,.5);display:flex;align-items:center;justify-content:center;z-index:9998;padding:16px}
 .modal .box{background:#fff;border-radius:16px;padding:18px;width:100%;max-width:320px;text-align:center}
+/* teclado do sistema aberto: a janela fica acima dele e rola por dentro (o campo não some atrás do teclado) */
+html.tnOn .modal{padding-top:8px;padding-bottom:calc(var(--tnH,340px) + 8px)}
+html.tnOn .modal .box{max-height:calc(100% - 0px);overflow:auto;overscroll-behavior:contain}
 .pin{font-size:28px;letter-spacing:12px;margin:8px 0 12px;min-height:38px}
 .tec{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
 .tec button{padding:16px;font-size:1.4rem;font-weight:700;border:2px solid var(--line);border-radius:12px;background:var(--bg)}
@@ -224,7 +227,7 @@ let FILA=[];try{FILA=JSON.parse(localStorage.getItem(LS+'_fila'))||[]}catch(e){}
 const api=()=>{try{return localStorage.getItem(LS+'_url')||API_URL}catch(e){return API_URL}};
 let enviando=false,online=null;
 function salvarFila(){try{localStorage.setItem(LS+'_fila',JSON.stringify(FILA))}catch(e){}}
-const APP_VERSAO='93';
+const APP_VERSAO='94';
 function status(){const e=$('#st');if(!e)return;e.className='nuvem';e.hidden=false;
   const u=DB.ultSync?new Date(DB.ultSync):null;
   $('#hoje').textContent=(u?`Atualizado ${u.toLocaleDateString('pt-BR',{day:'2-digit',month:'2-digit'})} às ${u.toLocaleTimeString('pt-BR',{hour:'2-digit',minute:'2-digit'})}`:'Sem sincronizar')+' – v'+APP_VERSAO;
@@ -1104,7 +1107,7 @@ if('serviceWorker' in navigator&&location.protocol==='https:'){
     if (!(ultToque === el && Date.now() - ultToqueT < 1000)) try { const n = (el.value || '').length; el.setSelectionRange && el.setSelectionRange(n, n); } catch(e) {} tnTitulo();
     ajustaTecla(); const cs = campos(), k = cs.indexOf(el); tk.querySelector('.tnVol').disabled = k <= 0;
     tk.classList.add('on'); document.documentElement.classList.add('tnOn'); document.documentElement.style.setProperty('--tnH', tk.offsetHeight + 'px');
-    setTimeout(() => { const r = el.getBoundingClientRect(), lim = innerHeight - tk.offsetHeight - 12; if (r.bottom > lim) { const sc = el.closest('.modal .caixa, .caixa') || null; if (sc && sc.scrollHeight > sc.clientHeight) sc.scrollTop += r.bottom - lim + 16; else window.scrollBy(0, r.bottom - lim + 16); } }, 60); };
+    setTimeout(() => { const r = el.getBoundingClientRect(), lim = innerHeight - tk.offsetHeight - 12; if (r.bottom > lim) { const sc = el.closest('.modal .caixa, .caixa, .modal .box') || null; if (sc && sc.scrollHeight > sc.clientHeight) sc.scrollTop += r.bottom - lim + 16; else window.scrollBy(0, r.bottom - lim + 16); } }, 60); };
   const fecha = (blur = true) => { const el = alvo; alvo = null; tk.classList.remove('on'); document.documentElement.classList.remove('tnOn'); if (el && blur) el.blur(); };
   window.tnFechar = () => { if (alvo) fecha(); };
   document.addEventListener('focusin', e => { const el = e.target; if (eNum(el)) abre(el); else if (alvo && !tk.contains(el)) fecha(false); });

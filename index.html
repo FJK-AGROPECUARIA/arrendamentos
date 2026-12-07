@@ -243,7 +243,7 @@ let FILA=[];try{FILA=JSON.parse(localStorage.getItem(LS+'_fila'))||[]}catch(e){}
 const api=()=>{try{return localStorage.getItem(LS+'_url')||API_URL}catch(e){return API_URL}};
 let enviando=false,online=null;
 function salvarFila(){try{localStorage.setItem(LS+'_fila',JSON.stringify(FILA))}catch(e){}}
-const APP_VERSAO='96';
+const APP_VERSAO='97';
 function status(){const e=$('#st');if(!e)return;e.className='nuvem';e.hidden=false;
   const u=DB.ultSync?new Date(DB.ultSync):null;
   $('#hoje').textContent=(u?`Atualizado ${u.toLocaleDateString('pt-BR',{day:'2-digit',month:'2-digit'})} às ${u.toLocaleTimeString('pt-BR',{hour:'2-digit',minute:'2-digit'})}`:'Sem sincronizar')+' – v'+APP_VERSAO;
@@ -1143,13 +1143,13 @@ if('serviceWorker' in navigator&&location.protocol==='https:'){
     else if (k === 'n123') { if (eNum0(el)) { tk.classList.remove('tnLet'); tk.querySelector('.tnAbc').textContent = 'ABC'; document.documentElement.style.setProperty('--tnH', tk.offsetHeight + 'px'); } else tk.dataset.pg = 'S'; }
     else if (k === 'abc') { const l = tk.classList.toggle('tnLet'); if (l) tk.dataset.pg = 'L'; tk.querySelector('.tnAbc').textContent = l ? '123' : 'ABC'; document.documentElement.style.setProperty('--tnH', tk.offsetHeight + 'px'); } // letras no próprio teclado do sistema
     else if (k.startsWith('L:')) { const ch = k.slice(2); if (el._subst) { el._subst = false; return muda(ch); } const [a, b] = cur(el); poe(el, v.slice(0, a) + ch + v.slice(b), a + 1); }
-    else if (k === 'cancelar') { muda(orig); if (typeof sugFechar === 'function') sugFechar(); fecha(); }
+    else if (k === 'cancelar') { window._tnCanT = Date.now(); muda(orig); if (typeof sugFechar === 'function') sugFechar(); fecha(); }
     else if (k === 'voltar') { const cs = campos(), i = cs.indexOf(el); if (i > 0) { el.dispatchEvent(new Event('change', {bubbles:true})); cs[i - 1].focus(); } }
     else if (k === 'ok') { if (typeof SUG !== 'undefined') { clearTimeout(SUG.tm); sugFechar(); } el.dispatchEvent(new Event('change', {bubbles:true})); if (!(el instanceof HTMLTextAreaElement)) el.dispatchEvent(new KeyboardEvent('keydown', {key:'Enter', bubbles:true, cancelable:true})); if (typeof SUG !== 'undefined') { clearTimeout(SUG.tm); sugFechar(); } fecha(); } };
   // um toque = uma tecla: ignora o mesmo toque chegando duas vezes (toque + clique do aparelho, ou o mesmo toque repetido em menos de 35 ms)
   let tT = 0, tK = '', tKt = 0; const uma = k => { const ag = Date.now(); if (k === tK && ag - tKt < 35) return; tK = k; tKt = ag; tecla(k); };
   let lpT = null;
-  tk.addEventListener('touchstart', e => { const b = e.target.closest('button[data-k]'); if (!b || b.disabled) return; e.preventDefault(); tT = Date.now(); b.classList.add('pr'); uma(b.dataset.k); clearTimeout(lpT); if (b.dataset.lp) lpT = setTimeout(() => { tecla('bs'); tecla('L:' + b.dataset.lp); }, 450); }, {passive:false}); // segurar o C: vira Ç (como no iPhone)
+  tk.addEventListener('touchstart', e => { const tp = e.changedTouches && e.changedTouches[0], ep = tp && document.elementFromPoint(tp.clientX, tp.clientY); const b = (ep && ep.closest && ep.closest('#tecNum button[data-k]')) || e.target.closest('button[data-k]'); if (b && /^\d$/.test(b.dataset.k) && Date.now() - (window._tnCanT || 0) < 700) { e.preventDefault(); return; } if (!b || b.disabled) return; e.preventDefault(); tT = Date.now(); b.classList.add('pr'); uma(b.dataset.k); clearTimeout(lpT); if (b.dataset.lp) lpT = setTimeout(() => { tecla('bs'); tecla('L:' + b.dataset.lp); }, 450); }, {passive:false}); // segurar o C: vira Ç (como no iPhone)
   tk.addEventListener('touchend', e => { clearTimeout(lpT); tk.querySelectorAll('.pr').forEach(b => b.classList.remove('pr')); });
   tk.addEventListener('mousedown', e => { e.preventDefault(); if (Date.now() - tT < 800) return; const b = e.target.closest('button[data-k]'); if (b && !b.disabled) uma(b.dataset.k); });
   // toque fora do teclado e fora de um campo numérico fecha

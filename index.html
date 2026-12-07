@@ -174,6 +174,22 @@ html body #tecNum .tnG button{height:auto;min-height:44px;padding:4px 0;font-siz
 html body #tecNum .tnG button.tnCin{background:#e6e9ec;font-size:.95rem}
 html body #tecNum .tnB button{height:auto;min-height:44px;border-radius:9px;font-size:.95rem;border:1px solid #dde1e5}
 html body #tecNum .tnB .tnVol{background:#e6e9ec;color:#11253d}html body #tecNum .tnB .tnCan{background:#c62828;border-color:#c62828;color:#fff}html body #tecNum .tnB .tnOk{background:#1f8f4e;border-color:#1f8f4e;color:#fff;font-size:1.1rem}
+
+/* v95: medidas iguais ao teclado do app Funcionários (bloco de 276px no centro, teclas 88x60, números 26px, ações 48px) */
+html body #tecNum:not(.tnLet) .tnTit,html body #tecSen .tnTit{width:276px;max-width:100%;margin:0 auto;padding:0 2px 4px;font-size:.92rem}
+html body #tecNum:not(.tnLet) .tnG,html body #tecSen .tnG{grid-template-columns:repeat(3,88px);justify-content:center;gap:6px;max-width:none}
+html body #tecNum:not(.tnLet) .tnG button,html body #tecSen .tnG button{height:60px;min-height:60px;padding:0;font-size:26px;font-weight:600}
+html body #tecNum:not(.tnLet) .tnG button.tnCin,html body #tecSen .tnG button.tnCin{font-size:1rem}
+html body #tecNum:not(.tnLet) .tnB,html body #tecSen .tnB{width:276px;max-width:100%;margin:5px auto 0;grid-template-columns:repeat(3,1fr);gap:5px}
+html body #tecNum .tnB button,html body #tecSen .tnB button{height:48px;min-height:48px;font-size:15px;font-weight:800;padding:0 4px;white-space:nowrap}
+html body #tecNum .tnB .tnVol,html body #tecSen .tnB .tnVol{background:#eceff1;color:#455a64}
+html body #tecNum .tnB .tnOk,html body #tecSen .tnB .tnOk{background:#2e7d32;border-color:#2e7d32;color:#fff;font-size:15px}
+.fjkTec .tecTopo{width:276px;max-width:100%;margin:0 auto;padding:0 2px 4px}
+.fjkTec .tecGrade{grid-template-columns:repeat(3,88px);justify-content:center;gap:6px}
+.fjkTec .tecGrade button{height:60px;min-height:60px;padding:0;font-size:26px}.fjkTec .tecGrade button.tecSec{font-size:1rem}
+.fjkTec .tecAcoes{width:276px;max-width:100%;margin:5px auto 0;grid-template-columns:repeat(3,1fr)}
+.fjkTec .tecAcoes button{height:48px;min-height:48px;font-size:15px;font-weight:800;padding:0 4px;white-space:nowrap}
+.fjkTec .tecAcoes .tecSec{background:#eceff1;color:#455a64}.fjkTec .tecAcoes .tecOk{background:#2e7d32;border-color:#2e7d32}
 </style>
 <style id="fjkMaiusc">/* tudo do app em LETRA MAIÚSCULA, com letras um pouco menores (proporção) */
 body,body *{text-transform:uppercase!important}::placeholder{text-transform:uppercase}
@@ -227,7 +243,7 @@ let FILA=[];try{FILA=JSON.parse(localStorage.getItem(LS+'_fila'))||[]}catch(e){}
 const api=()=>{try{return localStorage.getItem(LS+'_url')||API_URL}catch(e){return API_URL}};
 let enviando=false,online=null;
 function salvarFila(){try{localStorage.setItem(LS+'_fila',JSON.stringify(FILA))}catch(e){}}
-const APP_VERSAO='94';
+const APP_VERSAO='95';
 function status(){const e=$('#st');if(!e)return;e.className='nuvem';e.hidden=false;
   const u=DB.ultSync?new Date(DB.ultSync):null;
   $('#hoje').textContent=(u?`Atualizado ${u.toLocaleDateString('pt-BR',{day:'2-digit',month:'2-digit'})} às ${u.toLocaleTimeString('pt-BR',{hour:'2-digit',minute:'2-digit'})}`:'Sem sincronizar')+' – v'+APP_VERSAO;
@@ -1096,7 +1112,7 @@ if('serviceWorker' in navigator&&location.protocol==='https:'){
     return t.trim(); };
   const ajustaTecla = () => { const lb = tk.querySelector('.tnG .tnCin'); /* botão Limpar/vírgula (o primeiro cinza); não procurar pelo data-k, que muda */ const d = alvo && (alvo.type === 'number' ? /\.|any/.test(alvo.getAttribute('step') || '') : alvo.dataset.tnModo === 'decimal');
     lb.dataset.k = d ? 'virg' : 'limpar'; lb.textContent = d ? ',' : 'Limpar';
-    tk.querySelector('.tnAbc').style.display = alvo && alvo.type !== 'number' ? '' : 'none'; }; // ABC só em campo que aceita letra (ex.: brinco)
+    tk.querySelector('.tnAbc').style.display = alvo && alvo.type !== 'number' && !alvo.classList.contains('moeda') ? '' : 'none'; }; // ABC só em campo que aceita letra (ex.: brinco)
   const campos = () => [...document.querySelectorAll('input')].filter(x => eNum(x) && x.offsetParent);
   // se o teclado do aparelho ainda estiver aberto (veio de um campo de texto), fecha ele
   const tiraTecladoAparelho = el => { try { navigator.virtualKeyboard?.hide(); } catch(e) {}

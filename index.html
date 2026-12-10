@@ -118,6 +118,7 @@ tr.tot td{font-weight:800;background:var(--chip);border-bottom:0}
 .foto{max-width:100%;border-radius:8px;margin-top:6px;max-height:180px;display:block}
 .fotos{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}.fotos img{width:72px;height:72px;object-fit:cover;border-radius:8px;display:block}.fotos .fw{position:relative}.fotos .fx{position:absolute;top:-6px;right:-6px;width:22px;height:22px;border-radius:50%;border:0;background:var(--err);color:#fff;font-weight:800;font-size:.8rem;line-height:22px;padding:0}
 .brs input{margin-bottom:6px}
+.lancB{display:inline-flex;align-items:center;gap:8px;margin-top:8px;padding:5px 10px 5px 6px;border:2px solid var(--line);border-radius:10px;background:#fff;font-weight:800;font-size:.8rem;letter-spacing:.3px;color:#5b4a3a;cursor:pointer}.lancB i{width:24px;height:24px;border:2px solid #9aa39a;border-radius:6px;display:inline-flex;align-items:center;justify-content:center;font-style:normal;font-weight:900;color:#fff;background:#fff}.lancB.on{border-color:#2e7d32;background:#e8f5e9;color:#1b5e20}.lancB.on i{background:#2e7d32;border-color:#2e7d32}
 .list-it{display:flex;justify-content:space-between;align-items:flex-start;gap:8px;padding:10px 0;border-bottom:1px solid var(--line)}
 .list-it:last-child{border:0}
 .clic{cursor:pointer;-webkit-tap-highlight-color:transparent}.clic:active{background:var(--chip)}
@@ -244,7 +245,7 @@ let FILA=[];try{FILA=JSON.parse(localStorage.getItem(LS+'_fila'))||[]}catch(e){}
 const api=()=>{try{return localStorage.getItem(LS+'_url')||API_URL}catch(e){return API_URL}};
 let enviando=false,online=null;
 function salvarFila(){try{localStorage.setItem(LS+'_fila',JSON.stringify(FILA))}catch(e){}}
-const APP_VERSAO='98';
+const APP_VERSAO='99';
 function status(){const e=$('#st');if(!e)return;e.className='nuvem';e.hidden=false;
   const u=DB.ultSync?new Date(DB.ultSync):null;
   $('#hoje').textContent=(u?`Atualizado ${u.toLocaleDateString('pt-BR',{day:'2-digit',month:'2-digit'})} às ${u.toLocaleTimeString('pt-BR',{hour:'2-digit',minute:'2-digit'})}`:'Sem sincronizar')+' – v'+APP_VERSAO;
@@ -271,6 +272,13 @@ async function enviar(){
 const NUM=['qtd','peso','valor','valorCab','salario','precoArroba','divArroba'];
 const FAZ_PROPRIAS=['PARAÍSO','JK','JUREMA'];
 const SUB_SAI=['VENDA','TRANSFERÊNCIA','ABATE / CONSUMO','OUTROS'],SUB_ENT=['COMPRA','TRANSFERÊNCIA DE FAZENDA PRÓPRIA','NASCIMENTO','OUTROS'];
+/* lançado no sistema (marcado à mão): fica no registro (coluna lancado = S/N) e, até a planilha ter a coluna, também neste aparelho */
+let LANCM={};try{LANCM=JSON.parse(localStorage.getItem('fjkParc_lanc')||'{}')}catch(e){}
+const ehLanc=(t,r)=>!!r&&(r.lancado==='S'||((r.lancado===''||r.lancado==null)&&LANCM[t+':'+r.id]==='S'));
+function marcaLanc(t,r,on){r.lancado=on?'S':'N';LANCM[t+':'+r.id]=r.lancado;try{localStorage.setItem('fjkParc_lanc',JSON.stringify(LANCM))}catch(e){}}
+function btLanc(t,r){const on=ehLanc(t,r);return `<button type="button" class="lancB${on?' on':''}" onclick="event.stopPropagation();togLanc('${t}','${r.id}',this)"><i>${on?'✓':''}</i>LANÇADO NO SISTEMA</button>`}
+function togLanc(t,id,b){const r=(DB[t]||[]).find(x=>x.id===id);if(!r)return;const on=!ehLanc(t,r);marcaLanc(t,r,on);put(t,r);if(b){b.classList.toggle('on',on);b.querySelector('i').textContent=on?'✓':''}}
+function chkLanc(id,on){return `<button type="button" id="${id}" class="lancB${on?' on':''}" style="margin:12px 0 0" onclick="const o=!this.classList.contains('on');this.classList.toggle('on',o);this.querySelector('i').textContent=o?'✓':''"><i>${on?'✓':''}</i>LANÇADO NO SISTEMA</button>`}
 function normal(reg){for(const k of ['data','pagoEm'])if(reg[k])reg[k]=ymd(reg[k]);for(const k in reg){if(NUM.includes(k)&&reg[k]!==''&&reg[k]!=null)reg[k]=+reg[k];if(k==='ativo')reg[k]=reg[k]===true||reg[k]==='true'}return reg}
 async function carregar(){
   if(!api())return status();await enviar();if(FILA.length)return;
@@ -424,6 +432,7 @@ function formMov(tipo,ed){
     <div><label>Valor total (R$)</label><input type="text" inputmode="numeric" class="moeda" id="fValor"></div></div>
     <div class="mut" id="fMedio" style="margin-top:8px"></div>
     <label>Observação</label><input id="fObs">`}
+    ${chkLanc('fLanc',EDIT&&ehLanc('movs',EDIT))}
     <div class="btRow"><button class="bt verm" onclick="cancelarForm()">Cancelar</button><button class="bt verde" onclick="salvarMov('${tipo}')">Salvar</button></div>
   </div>
   ${ehT?'<div class="hint">A transferência baixa do lote de origem e soma no destino na mesma data. Nas faturas, cada parceria cobra só os dias em que o animal esteve lá.</div>':''}
@@ -485,6 +494,7 @@ function salvarMov(tipo){
   const disp=saldo(m.loteId)+(EDIT&&EDIT.loteId===m.loteId&&EDIT.tipo!=='ENTRADA'?+EDIT.qtd:0);
   if(tipo!=='ENTRADA'&&m.qtd>disp)return toast('Quantidade maior que o saldo do lote ('+disp+')');
   if(novoLote)put('lotes',novoLote);
+  marcaLanc('movs',m,$('#fLanc')&&$('#fLanc').classList.contains('on'));
   put('movs',m);toast(EDIT?'Alterado ✓':(novoLote?'Lote '+novoLote.nome+' criado e transferido ✓':'Registrado ✓'));formMov(tipo);
 }
 function listaMov(el,ms){
@@ -494,7 +504,7 @@ function listaMov(el,ms){
    return `<b>${fmtD(m.data)}</b> - <span class="tag ${T[m.tipo][0]}">${T[m.tipo][1]}</span>${m.subtipo?' - <b>'+m.subtipo+'</b>':''}<br>
    ${arrDe(l.arrId).nome||'—'} - ${l.prop||'—'}<br>
    <b>${m.qtd} cab</b> - ${catLote(l)||m.categoria||sufLote(l)||'sem categoria'}${ex?`<br><span class="mut">${ex}</span>`:''}`})()}
-   ${m.foto?`<div class="fotos">${fotosDe(m).map(f=>`<a href="${f}" target="_blank"><img src="${f}"></a>`).join('')}</div>`:''}</div>
+   ${m.foto?`<div class="fotos">${fotosDe(m).map(f=>`<a href="${f}" target="_blank"><img src="${f}"></a>`).join('')}</div>`:''}<div>${btLanc('movs',m)}</div></div>
    <div class="acoes"><button class="icb" title="Editar" onclick="editarMov('${m.id}')">✏️</button><button class="icb del" title="Excluir" onclick="excluirMov('${m.id}')">✕</button></div></div>`).join('');
 }
 const TELA_TIPO={ENTRADA:'entrada',SAIDA:'saida',MORTE:'morte',TRANSF:'transf'};
@@ -502,15 +512,16 @@ function editarMov(id){const m=DB.movs.find(x=>x.id===id);if(!m)return;const de=
 function excluirMov(id){if(!confirmar('Excluir este lançamento?',()=>{del('movs',id);toast('Excluído');go(TELA)}))return}
 
 /* ===================== MOVIMENTAÇÕES (histórico) ===================== */
+let HM='';
 function historico(){
-  $('#cx').innerHTML=`<div class="card fBox">${filtroSel('hP','Proprietário',[['','Todos'],...DB.props.map(p=>[p,p])],'')}
+  $('#cx').innerHTML=`<div class="card fBox">${filtroMes('hM','Mês',HM||hoje().slice(0,7))}${filtroSel('hP','Proprietário',[['','Todos'],...DB.props.map(p=>[p,p])],'')}
   ${filtroSel('hA','Parceiro',[['','Todos'],...DB.arr.map(a=>[a.id,a.nome])],'')}
   ${filtroSel('hT','Tipo',[['','Todos'],['ENTRADA','Entradas'],['SAIDA','Saídas'],['TRANSF','Transferências'],['MORTE','Mortes']],'')}</div>
   <div class="card" id="hL"></div>`;
-  const r=()=>{const a=$('#hA').value,t=$('#hT').value,pp=$('#hP').value;
-    const ms=DB.movs.filter(m=>(!t||m.tipo===t)&&(!pp||(loteDe(m.loteId)||{}).prop===pp||(m.loteDest&&(loteDe(m.loteDest)||{}).prop===pp))&&(!a||loteDe(m.loteId).arrId===a||(m.loteDest&&loteDe(m.loteDest).arrId===a))).sort((x,y)=>y.data.localeCompare(x.data));
+  const r=()=>{const a=$('#hA').value,t=$('#hT').value,pp=$('#hP').value,ym=$('#hM').value;HM=ym;
+    const ms=DB.movs.filter(m=>(!ym||String(m.data).startsWith(ym))&&(!t||m.tipo===t)&&(!pp||(loteDe(m.loteId)||{}).prop===pp||(m.loteDest&&(loteDe(m.loteDest)||{}).prop===pp))&&(!a||loteDe(m.loteId).arrId===a||(m.loteDest&&loteDe(m.loteDest).arrId===a))).sort((x,y)=>y.data.localeCompare(x.data));
     listaMov($('#hL'),ms)};
-  $('#hP').onchange=r;$('#hA').onchange=r;$('#hT').onchange=r;r();
+  $('#hM').onchange=r;$('#hP').onchange=r;$('#hA').onchange=r;$('#hT').onchange=r;r();
 }
 
 /* ===================== FATURAS DO MÊS ===================== */
@@ -710,6 +721,7 @@ function despesas(){syncProvisoes();$('#cx').classList.remove('fOn');
   <label>Descrição</label><input id="dDs">
   <div class="row"><div><label>Valor (R$)</label><input type="text" inputmode="numeric" class="moeda" id="dV"></div><div><label>Situação</label><select id="dS"><option value="">SELECIONE</option><option>PAGO</option><option>A PAGAR</option></select></div></div>
   <div id="dPgBox">${campoPagador('d')}</div>
+  <div id="dLancBox">${chkLanc('dLanc',false)}</div>
   <input type="hidden" id="dId"><div class="btRow"><button class="bt verm" id="dCanc" onclick="cancelarForm()">Cancelar</button><button class="bt verde" id="dBt" onclick="salvarDesp()">Salvar</button></div></div>
   <div class="card fBox">${filtroMes('dfM','Mês',DSF.m||hoje().slice(0,7))}${filtroSel('dfP','Proprietário',[['','Todos'],...DB.props.map(p=>[p,p])],DSF.p||'')}
   ${filtroSel('dfA','Parceiro',[['','Todos'],...DB.arr.map(a=>[a.id,a.nome])],DSF.a||'')}${filtroSel('dfS','Situação',[['','Todas'],['A PAGAR','A pagar'],['PAGO','Pago']],DSF.s||'')}
@@ -719,8 +731,9 @@ function despesas(){syncProvisoes();$('#cx').classList.remove('fOn');
 }
 function salvarDesp(){const v=mv('dV');if(!$('#dT').value)return toast('Selecione o tipo');if(!$('#dA').value)return toast('Selecione o parceiro');if(!v)return toast('Informe o valor');if(!$('#dS').value)return toast('Selecione a situação');
   const old=$('#dId').value&&DB.desp.find(x=>x.id===$('#dId').value)||{};
-  put('desp',{...old,id:old.id||nid('D'),data:$('#dD').value,tipo:$('#dT').value,arrId:$('#dA').value,loteId:$('#dL').value,desc:$('#dDs').value.trim(),valor:v,status:$('#dS').value,...lerPagador('d'),pagoEm:$('#dS').value==='PAGO'?(old.pagoEm||$('#dD').value):''});toast(old.id?'Despesa alterada ✓':'Despesa registrada ✓');despesas()}
-function editarDesp(id){const d=DB.desp.find(x=>x.id===id);if(!d)return;abrirDesp();$('#dForm h3').textContent='Editar despesa';const i=$('#dD');i.value=d.data;syncData(i);$('#dT').value=d.tipo;$('#dA').value=d.arrId;$('#dA').onchange();$('#dL').value=d.loteId||'';$('#dDs').value=d.desc||'';smv('dV',d.valor);$('#dS').value=d.status;$('#dId').value=d.id;$('#dPgBox').innerHTML=campoPagador('d',d.pagador,d.conta);syncSels()}
+  const nd={...old,id:old.id||nid('D')};marcaLanc('desp',nd,$('#dLanc').classList.contains('on'));
+  put('desp',{...nd,data:$('#dD').value,tipo:$('#dT').value,arrId:$('#dA').value,loteId:$('#dL').value,desc:$('#dDs').value.trim(),valor:v,status:$('#dS').value,...lerPagador('d'),pagoEm:$('#dS').value==='PAGO'?(old.pagoEm||$('#dD').value):''});toast(old.id?'Despesa alterada ✓':'Despesa registrada ✓');despesas()}
+function editarDesp(id){const d=DB.desp.find(x=>x.id===id);if(!d)return;abrirDesp();$('#dForm h3').textContent='Editar despesa';const i=$('#dD');i.value=d.data;syncData(i);$('#dT').value=d.tipo;$('#dA').value=d.arrId;$('#dA').onchange();$('#dL').value=d.loteId||'';$('#dDs').value=d.desc||'';smv('dV',d.valor);$('#dS').value=d.status;$('#dId').value=d.id;$('#dPgBox').innerHTML=campoPagador('d',d.pagador,d.conta);$('#dLancBox').innerHTML=chkLanc('dLanc',ehLanc('desp',d));syncSels()}
 function listaDesp(){const ym=$('#dfM').value,s=$('#dfS').value,pp=$('#dfP').value,aa=$('#dfA').value,qq=$('#dfQ').value;DSF={p:pp,m:ym,s,a:aa,q:qq};
   const nrm=x=>String(x==null?'':x).normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase(),Q=nrm(qq).trim().split(/\s+/).filter(Boolean);
   const bate=d=>{if(!Q.length)return true;const lt=d.loteId?loteDe(d.loteId):null,a=arrDe(d.arrId)||{};const tx=nrm([d.tipo==='ARRENDAMENTO'?'ALUGUEL':d.tipo,a.nome,a.cidade,lt?(catLote(lt)||lt.nome)+' '+(lt.prop||''):'',d.desc,d.status,R$(d.valor),String(d.valor),fmtD(d.data),d.pagoEm?fmtD(d.pagoEm):'',d.pagador,d.conta,d.ref].join(' '));return Q.every(w=>tx.includes(w))};
@@ -731,7 +744,7 @@ function listaDesp(){const ym=$('#dfM').value,s=$('#dfS').value,pp=$('#dfP').val
   const li=(r,v)=>v?`<div class="dLn"><span class="dRt">${r}</span><span>${esc(v)}</span></div>`:'';
   $('#dLst').innerHTML=(ds.map(d=>{const lt=d.loteId?loteDe(d.loteId):null,pg=d.status==='PAGO';return `<div class="list-it dIt"><div style="flex:1;min-width:0"><div class="dTop"><b class="dVal">${R$(d.valor)}</b><span class="tag ${pg?'E':'M'}">${d.status}</span><div class="acoes" style="margin-left:auto">${acoesDesp(d)}</div></div>
   ${li('Tipo',d.tipo==='ARRENDAMENTO'?'ALUGUEL':d.tipo)}${li('Parceiro',arrDe(d.arrId).nome||'')}${li('Lote',lt?(catLote(lt)||lt.nome)+' ('+lt.prop+')':'')}${li('Descrição',d.desc||'')}
-  ${li(pg?'Pago em':'Vencimento',fmtD(pg?(d.pagoEm||d.data):d.data))}${pg?li('Pago por',(d.pagador||PAG0)+(d.conta?' · '+d.conta:'')):''}</div>
+  ${li(pg?'Pago em':'Vencimento',fmtD(pg?(d.pagoEm||d.data):d.data))}${pg?li('Pago por',(d.pagador||PAG0)+(d.conta?' · '+d.conta:'')):''}${(()=>{const id=String(d.id);if(id.startsWith('DV'))return '';if(id.startsWith('DP')){const pg0=DB.pags.find(p=>p.id===id.slice(1));return pg0?btLanc('pags',pg0):''}return DB.desp.some(x=>x.id===d.id)?btLanc('desp',d):''})()}</div>
   </div>`}).join('')||'<p class="mut">Nenhuma despesa no filtro.</p>')
   +`<table style="margin-top:8px"><tr class="tot"><td>Total</td><td class="n">${R$(tot)}</td></tr><tr><td>A pagar</td><td class="n" style="color:var(--err)">${R$(ap)}</td></tr></table>`}
 function acoesDesp(d){const id=String(d.id);

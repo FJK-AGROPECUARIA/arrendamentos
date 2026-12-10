@@ -246,7 +246,7 @@ let FILA=[];try{FILA=JSON.parse(localStorage.getItem(LS+'_fila'))||[]}catch(e){}
 const api=()=>{try{return localStorage.getItem(LS+'_url')||API_URL}catch(e){return API_URL}};
 let enviando=false,online=null;
 function salvarFila(){try{localStorage.setItem(LS+'_fila',JSON.stringify(FILA))}catch(e){}}
-const APP_VERSAO='102';
+const APP_VERSAO='103';
 function status(){const e=$('#st');if(!e)return;e.className='nuvem';e.hidden=false;
   const u=DB.ultSync?new Date(DB.ultSync):null;
   $('#hoje').textContent=(u?`Atualizado ${u.toLocaleDateString('pt-BR',{day:'2-digit',month:'2-digit'})} às ${u.toLocaleTimeString('pt-BR',{hour:'2-digit',minute:'2-digit'})}`:'Sem sincronizar')+' – v'+APP_VERSAO;
@@ -731,7 +731,7 @@ function despesas(){syncProvisoes();$('#cx').classList.remove('fOn');
   <input type="hidden" id="dId"><div class="btRow"><button class="bt verm" id="dCanc" onclick="cancelarForm()">Cancelar</button><button class="bt verde" id="dBt" onclick="salvarDesp()">Salvar</button></div></div>
   <div class="card fBox">${filtroMesT('dfM','Mês',DSF.m===undefined?hoje().slice(0,7):DSF.m,[...DB.desp.map(d=>d.data),...DB.desp.map(d=>d.ref&&/^\d\d\/\d{4}$/.test(d.ref)?d.ref.slice(3)+'-'+d.ref.slice(0,2):'')])}${filtroSel('dfP','Proprietário',[['','Todos'],...DB.props.map(p=>[p,p])],DSF.p||'')}
   ${filtroSel('dfA','Parceiro',[['','Todos'],...DB.arr.map(a=>[a.id,a.nome])],DSF.a||'')}${filtroSel('dfS','Situação',[['','Todas'],['A PAGAR','A pagar'],['PAGO','Pago']],DSF.s||'')}${fLanc('dfL',DSF.l)}
-  <div class="fLin" style="grid-template-columns:84px minmax(0,1fr) 46px 46px"><div class="fLbl">Pesquisar</div><input id="dfQ" type="text" autocomplete="off" value="${esc(DSF.q||'')}" style="margin:0;min-height:48px;border:2px solid var(--line);border-radius:10px;padding:0 10px;font-size:16px;background:var(--bg)"><button type="button" aria-label="Limpar" style="margin:0;border:0;border-radius:10px;background:var(--err);color:#fff;font-weight:900;font-size:1.1rem;cursor:pointer" onclick="$('#dfQ').value='';listaDesp()">✕</button><button type="button" aria-label="OK" style="margin:0;border:0;border-radius:10px;background:var(--ok);color:#fff;font-weight:900;font-size:1.1rem;cursor:pointer" onclick="$('#dfQ').blur()">✓</button></div></div><div class="card"><div id="dLst"></div></div>`;
+  <div class="fLin" style="grid-template-columns:84px minmax(0,1fr)"><div class="fLbl">Pesquisar</div><input id="dfQ" type="text" autocomplete="off" value="${esc(DSF.q||'')}" style="margin:0;min-height:48px;border:2px solid var(--line);border-radius:10px;padding:0 10px;font-size:16px;background:var(--bg)"></div></div><div class="card"><div id="dLst"></div></div>`;
   const lotes=()=>{$('#dL').innerHTML='<option value="">— Parceria toda —</option>'+DB.lotes.filter(l=>l.arrId===$('#dA').value).map(l=>optLote(l)).join('')};
   $('#dA').onchange=lotes;lotes();$('#dfP').onchange=listaDesp;$('#dfM').onchange=listaDesp;$('#dfS').onchange=listaDesp;$('#dfL').onchange=listaDesp;$('#dfA').onchange=listaDesp;$('#dfQ').oninput=listaDesp;listaDesp();
 }

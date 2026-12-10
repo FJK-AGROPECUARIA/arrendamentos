@@ -245,7 +245,7 @@ let FILA=[];try{FILA=JSON.parse(localStorage.getItem(LS+'_fila'))||[]}catch(e){}
 const api=()=>{try{return localStorage.getItem(LS+'_url')||API_URL}catch(e){return API_URL}};
 let enviando=false,online=null;
 function salvarFila(){try{localStorage.setItem(LS+'_fila',JSON.stringify(FILA))}catch(e){}}
-const APP_VERSAO='99';
+const APP_VERSAO='100';
 function status(){const e=$('#st');if(!e)return;e.className='nuvem';e.hidden=false;
   const u=DB.ultSync?new Date(DB.ultSync):null;
   $('#hoje').textContent=(u?`Atualizado ${u.toLocaleDateString('pt-BR',{day:'2-digit',month:'2-digit'})} às ${u.toLocaleTimeString('pt-BR',{hour:'2-digit',minute:'2-digit'})}`:'Sem sincronizar')+' – v'+APP_VERSAO;
@@ -277,7 +277,8 @@ let LANCM={};try{LANCM=JSON.parse(localStorage.getItem('fjkParc_lanc')||'{}')}ca
 const ehLanc=(t,r)=>!!r&&(r.lancado==='S'||((r.lancado===''||r.lancado==null)&&LANCM[t+':'+r.id]==='S'));
 function marcaLanc(t,r,on){r.lancado=on?'S':'N';LANCM[t+':'+r.id]=r.lancado;try{localStorage.setItem('fjkParc_lanc',JSON.stringify(LANCM))}catch(e){}}
 function btLanc(t,r){const on=ehLanc(t,r);return `<button type="button" class="lancB${on?' on':''}" onclick="event.stopPropagation();togLanc('${t}','${r.id}',this)"><i>${on?'✓':''}</i>LANÇADO NO SISTEMA</button>`}
-function togLanc(t,id,b){const r=(DB[t]||[]).find(x=>x.id===id);if(!r)return;const on=!ehLanc(t,r);marcaLanc(t,r,on);put(t,r);if(b){b.classList.toggle('on',on);b.querySelector('i').textContent=on?'✓':''}}
+function togLanc(t,id,b){const r=(DB[t]||[]).find(x=>x.id===id);if(!r)return;const on=!ehLanc(t,r);
+  confirmar(on?'Marcar como lançado no sistema?':'Desmarcar "lançado no sistema"?',()=>{marcaLanc(t,r,on);put(t,r);if(b&&b.isConnected){b.classList.toggle('on',on);b.querySelector('i').textContent=on?'✓':''}})}
 function chkLanc(id,on){return `<button type="button" id="${id}" class="lancB${on?' on':''}" style="margin:12px 0 0" onclick="const o=!this.classList.contains('on');this.classList.toggle('on',o);this.querySelector('i').textContent=o?'✓':''"><i>${on?'✓':''}</i>LANÇADO NO SISTEMA</button>`}
 function normal(reg){for(const k of ['data','pagoEm'])if(reg[k])reg[k]=ymd(reg[k]);for(const k in reg){if(NUM.includes(k)&&reg[k]!==''&&reg[k]!=null)reg[k]=+reg[k];if(k==='ativo')reg[k]=reg[k]===true||reg[k]==='true'}return reg}
 async function carregar(){

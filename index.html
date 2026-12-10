@@ -246,7 +246,7 @@ let FILA=[];try{FILA=JSON.parse(localStorage.getItem(LS+'_fila'))||[]}catch(e){}
 const api=()=>{try{return localStorage.getItem(LS+'_url')||API_URL}catch(e){return API_URL}};
 let enviando=false,online=null;
 function salvarFila(){try{localStorage.setItem(LS+'_fila',JSON.stringify(FILA))}catch(e){}}
-const APP_VERSAO='101';
+const APP_VERSAO='102';
 function status(){const e=$('#st');if(!e)return;e.className='nuvem';e.hidden=false;
   const u=DB.ultSync?new Date(DB.ultSync):null;
   $('#hoje').textContent=(u?`Atualizado ${u.toLocaleDateString('pt-BR',{day:'2-digit',month:'2-digit'})} às ${u.toLocaleTimeString('pt-BR',{hour:'2-digit',minute:'2-digit'})}`:'Sem sincronizar')+' – v'+APP_VERSAO;
@@ -342,6 +342,10 @@ function campoMes(id,v){return `<div class="gNavData"><button type="button" clas
 function filtroSel(id,lbl,ops,sel){const o=ops.map(([v,t])=>`<option value="${v}" ${String(v)===String(sel)?'selected':''}>${t}</option>`).join('');
   const t=(ops.find(([v])=>String(v)===String(sel))||ops[0]||['',''])[1];
   return `<div class="fLin"><div class="fLbl">${lbl}</div><button type="button" class="gSeta" data-fn="-1" data-alvo="${id}" aria-label="Anterior">◀</button><label class="gDataBox"><span>${t}</span><select id="${id}">${o}</select></label><button type="button" class="gSeta" data-fn="1" data-alvo="${id}" aria-label="Próximo">▶</button></div>`}
+/* mês com opção Todos (lista dos meses que têm lançamento, do mais antigo ao atual) */
+function filtroMesT(id,lbl,v,datas){const ms=[...new Set([...datas.map(d=>String(d||'').slice(0,7)).filter(x=>/^\d{4}-\d\d$/.test(x)),hoje().slice(0,7)])].sort();
+  return filtroSel(id,lbl,[['','Todos'],...ms.map(m=>[m,rotMes(m)])],v)}
+const fLanc=(id,v)=>filtroSel(id,'Lançado',[['','Todos'],['S','Sim'],['N','Não']],v||'');
 function filtroMes(id,lbl,v){return `<div class="fLin"><div class="fLbl">${lbl}</div><button type="button" class="gSeta" data-mn="-1" data-alvo="${id}" aria-label="Mês anterior">◀</button><label class="gDataBox"><span>${rotMes(v)}</span><input type="month" id="${id}" value="${v||''}"></label><button type="button" class="gSeta" data-mn="1" data-alvo="${id}" aria-label="Mês seguinte">▶</button></div>`}
 function syncSel(sl){const sp=sl.closest('.gDataBox').querySelector('span');sp.textContent=sl.options[sl.selectedIndex]?sl.options[sl.selectedIndex].text:'';
   const lin=sl.closest('.fLin');if(lin){lin.querySelector('[data-fn="-1"]').disabled=sl.selectedIndex<=0;lin.querySelector('[data-fn="1"]').disabled=sl.selectedIndex>=sl.options.length-1}}
@@ -366,7 +370,7 @@ function voltar(){const md=document.querySelector('.modal,.pk');if(md){md.remove
 const ICONES={estoque:'🐂',entrada:'⬇️',saida:'⬆️',morte:'✝️',transf:'🔁',despesas:'<span style="color:#fff;font-weight:900;font-family:Arial,sans-serif;line-height:1">$</span>',faturas:'🧾',historico:'<span style="display:inline-flex;align-items:center;gap:2px;line-height:1">🐂<span style="color:#fff;font-weight:900;font-family:Arial,sans-serif">⇄</span></span>',gestao:'⚙️',caixa:'💰',arrend:'<span style="display:inline-flex;align-items:flex-end;gap:1px;line-height:1"><svg viewBox="0 0 24 24" aria-hidden="true" style="width:1em;height:1em"><path d="M4 21V7.5L5.5 5 7 7.5V21M10.5 21V7.5L12 5l1.5 2.5V21M17 21V7.5L18.5 5 20 7.5V21" fill="#c9a26b" stroke="#7a4f21" stroke-width="1.3" stroke-linejoin="round"/><path d="M2.5 10.5h19M2.5 16h19" stroke="#7a4f21" stroke-width="2.2" stroke-linecap="round"/></svg>🐂</span>',lotes:'🏷️'};
 const CORES={estoque:'#6d4321',entrada:'#2e8b3d',saida:'#c62828',morte:'#5f6b73',transf:'#7b3fa0',despesas:'#2c4f7c',faturas:'#3f80c4',historico:'#2f8fa8',arrend:'#ae8a63',lotes:'#b0782a',gestao:'#11253d',caixa:'#8a6a1c'};
 function go(t){TELA=t;VOLTA=null;if(t==='gestao')GSUB='';document.body.classList.toggle('naInicio',t==='menu');
-  if(t==='menu'){FL={loc:'',prop:'',inat:false};FAT={};DSF={};CXF='';CXM='';menu()}else{
+  if(t==='menu'){FL={loc:'',prop:'',inat:false};FAT={};DSF={};HM=null;HL='';CXF='';CXM='';menu()}else{
     $('#app').innerHTML=`<div class="tela"><button class="barra" onclick="voltar()"><span>☰ ${ICONES[t]} ${TITULOS[t]}</span><span>◀ voltar</span></button><div id="cx"></div></div>`;
     TELAS[t]()}
   syncSels();status();scrollTo(0,0)}
@@ -514,16 +518,16 @@ function editarMov(id){const m=DB.movs.find(x=>x.id===id);if(!m)return;const de=
 function excluirMov(id){if(!confirmar('Excluir este lançamento?',()=>{del('movs',id);toast('Excluído');go(TELA)}))return}
 
 /* ===================== MOVIMENTAÇÕES (histórico) ===================== */
-let HM='';
+let HM=null,HL='';
 function historico(){
-  $('#cx').innerHTML=`<div class="card fBox">${filtroMes('hM','Mês',HM||hoje().slice(0,7))}${filtroSel('hP','Proprietário',[['','Todos'],...DB.props.map(p=>[p,p])],'')}
+  $('#cx').innerHTML=`<div class="card fBox">${filtroMesT('hM','Mês',HM===null?hoje().slice(0,7):HM,DB.movs.map(m=>m.data))}${filtroSel('hP','Proprietário',[['','Todos'],...DB.props.map(p=>[p,p])],'')}
   ${filtroSel('hA','Parceiro',[['','Todos'],...DB.arr.map(a=>[a.id,a.nome])],'')}
-  ${filtroSel('hT','Tipo',[['','Todos'],['ENTRADA','Entradas'],['SAIDA','Saídas'],['TRANSF','Transferências'],['MORTE','Mortes']],'')}</div>
+  ${filtroSel('hT','Tipo',[['','Todos'],['ENTRADA','Entradas'],['SAIDA','Saídas'],['TRANSF','Transferências'],['MORTE','Mortes']],'')}${fLanc('hLc',HL)}</div>
   <div class="card" id="hL"></div>`;
-  const r=()=>{const a=$('#hA').value,t=$('#hT').value,pp=$('#hP').value,ym=$('#hM').value;HM=ym;
-    const ms=DB.movs.filter(m=>(!ym||String(m.data).startsWith(ym))&&(!t||m.tipo===t)&&(!pp||(loteDe(m.loteId)||{}).prop===pp||(m.loteDest&&(loteDe(m.loteDest)||{}).prop===pp))&&(!a||loteDe(m.loteId).arrId===a||(m.loteDest&&loteDe(m.loteDest).arrId===a))).sort((x,y)=>y.data.localeCompare(x.data));
+  const r=()=>{const a=$('#hA').value,t=$('#hT').value,pp=$('#hP').value,ym=$('#hM').value,lc=$('#hLc').value;HM=ym;HL=lc;
+    const ms=DB.movs.filter(m=>(!ym||String(m.data).startsWith(ym))&&(!lc||(ehLanc('movs',m)?'S':'N')===lc)&&(!t||m.tipo===t)&&(!pp||(loteDe(m.loteId)||{}).prop===pp||(m.loteDest&&(loteDe(m.loteDest)||{}).prop===pp))&&(!a||loteDe(m.loteId).arrId===a||(m.loteDest&&loteDe(m.loteDest).arrId===a))).sort((x,y)=>y.data.localeCompare(x.data));
     listaMov($('#hL'),ms)};
-  $('#hM').onchange=r;$('#hP').onchange=r;$('#hA').onchange=r;$('#hT').onchange=r;r();
+  $('#hM').onchange=r;$('#hLc').onchange=r;$('#hP').onchange=r;$('#hA').onchange=r;$('#hT').onchange=r;r();
 }
 
 /* ===================== FATURAS DO MÊS ===================== */
@@ -725,23 +729,24 @@ function despesas(){syncProvisoes();$('#cx').classList.remove('fOn');
   <div id="dPgBox">${campoPagador('d')}</div>
   <div id="dLancBox">${chkLanc('dLanc',false)}</div>
   <input type="hidden" id="dId"><div class="btRow"><button class="bt verm" id="dCanc" onclick="cancelarForm()">Cancelar</button><button class="bt verde" id="dBt" onclick="salvarDesp()">Salvar</button></div></div>
-  <div class="card fBox">${filtroMes('dfM','Mês',DSF.m||hoje().slice(0,7))}${filtroSel('dfP','Proprietário',[['','Todos'],...DB.props.map(p=>[p,p])],DSF.p||'')}
-  ${filtroSel('dfA','Parceiro',[['','Todos'],...DB.arr.map(a=>[a.id,a.nome])],DSF.a||'')}${filtroSel('dfS','Situação',[['','Todas'],['A PAGAR','A pagar'],['PAGO','Pago']],DSF.s||'')}
+  <div class="card fBox">${filtroMesT('dfM','Mês',DSF.m===undefined?hoje().slice(0,7):DSF.m,[...DB.desp.map(d=>d.data),...DB.desp.map(d=>d.ref&&/^\d\d\/\d{4}$/.test(d.ref)?d.ref.slice(3)+'-'+d.ref.slice(0,2):'')])}${filtroSel('dfP','Proprietário',[['','Todos'],...DB.props.map(p=>[p,p])],DSF.p||'')}
+  ${filtroSel('dfA','Parceiro',[['','Todos'],...DB.arr.map(a=>[a.id,a.nome])],DSF.a||'')}${filtroSel('dfS','Situação',[['','Todas'],['A PAGAR','A pagar'],['PAGO','Pago']],DSF.s||'')}${fLanc('dfL',DSF.l)}
   <div class="fLin" style="grid-template-columns:84px minmax(0,1fr) 46px 46px"><div class="fLbl">Pesquisar</div><input id="dfQ" type="text" autocomplete="off" value="${esc(DSF.q||'')}" style="margin:0;min-height:48px;border:2px solid var(--line);border-radius:10px;padding:0 10px;font-size:16px;background:var(--bg)"><button type="button" aria-label="Limpar" style="margin:0;border:0;border-radius:10px;background:var(--err);color:#fff;font-weight:900;font-size:1.1rem;cursor:pointer" onclick="$('#dfQ').value='';listaDesp()">✕</button><button type="button" aria-label="OK" style="margin:0;border:0;border-radius:10px;background:var(--ok);color:#fff;font-weight:900;font-size:1.1rem;cursor:pointer" onclick="$('#dfQ').blur()">✓</button></div></div><div class="card"><div id="dLst"></div></div>`;
   const lotes=()=>{$('#dL').innerHTML='<option value="">— Parceria toda —</option>'+DB.lotes.filter(l=>l.arrId===$('#dA').value).map(l=>optLote(l)).join('')};
-  $('#dA').onchange=lotes;lotes();$('#dfP').onchange=listaDesp;$('#dfM').onchange=listaDesp;$('#dfS').onchange=listaDesp;$('#dfA').onchange=listaDesp;$('#dfQ').oninput=listaDesp;listaDesp();
+  $('#dA').onchange=lotes;lotes();$('#dfP').onchange=listaDesp;$('#dfM').onchange=listaDesp;$('#dfS').onchange=listaDesp;$('#dfL').onchange=listaDesp;$('#dfA').onchange=listaDesp;$('#dfQ').oninput=listaDesp;listaDesp();
 }
 function salvarDesp(){const v=mv('dV');if(!$('#dT').value)return toast('Selecione o tipo');if(!$('#dA').value)return toast('Selecione o parceiro');if(!v)return toast('Informe o valor');if(!$('#dS').value)return toast('Selecione a situação');
   const old=$('#dId').value&&DB.desp.find(x=>x.id===$('#dId').value)||{};
   const nd={...old,id:old.id||nid('D')};marcaLanc('desp',nd,$('#dLanc').classList.contains('on'));
   put('desp',{...nd,data:$('#dD').value,tipo:$('#dT').value,arrId:$('#dA').value,loteId:$('#dL').value,desc:$('#dDs').value.trim(),valor:v,status:$('#dS').value,...lerPagador('d'),pagoEm:$('#dS').value==='PAGO'?(old.pagoEm||$('#dD').value):''});toast(old.id?'Despesa alterada ✓':'Despesa registrada ✓');despesas()}
 function editarDesp(id){const d=DB.desp.find(x=>x.id===id);if(!d)return;abrirDesp();$('#dForm h3').textContent='Editar despesa';const i=$('#dD');i.value=d.data;syncData(i);$('#dT').value=d.tipo;$('#dA').value=d.arrId;$('#dA').onchange();$('#dL').value=d.loteId||'';$('#dDs').value=d.desc||'';smv('dV',d.valor);$('#dS').value=d.status;$('#dId').value=d.id;$('#dPgBox').innerHTML=campoPagador('d',d.pagador,d.conta);$('#dLancBox').innerHTML=chkLanc('dLanc',ehLanc('desp',d));syncSels()}
-function listaDesp(){const ym=$('#dfM').value,s=$('#dfS').value,pp=$('#dfP').value,aa=$('#dfA').value,qq=$('#dfQ').value;DSF={p:pp,m:ym,s,a:aa,q:qq};
+const lancDesp=d=>{const id=String(d.id);if(id.startsWith('DV'))return false;if(id.startsWith('DP')){const p=DB.pags.find(x=>x.id===id.slice(1));return p?ehLanc('pags',p):false}return ehLanc('desp',d)};
+function listaDesp(){const ym=$('#dfM').value,s=$('#dfS').value,pp=$('#dfP').value,aa=$('#dfA').value,qq=$('#dfQ').value,lc=$('#dfL').value;DSF={p:pp,m:ym,s,a:aa,q:qq,l:lc};
   const nrm=x=>String(x==null?'':x).normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase(),Q=nrm(qq).trim().split(/\s+/).filter(Boolean);
   const bate=d=>{if(!Q.length)return true;const lt=d.loteId?loteDe(d.loteId):null,a=arrDe(d.arrId)||{};const tx=nrm([d.tipo==='ARRENDAMENTO'?'ALUGUEL':d.tipo,a.nome,a.cidade,lt?(catLote(lt)||lt.nome)+' '+(lt.prop||''):'',d.desc,d.status,R$(d.valor),String(d.valor),fmtD(d.data),d.pagoEm?fmtD(d.pagoEm):'',d.pagador,d.conta,d.ref].join(' '));return Q.every(w=>tx.includes(w))};
   const daProp=d=>!pp||(d.loteId?loteDe(d.loteId).prop===pp:DB.lotes.some(l=>l.arrId===d.arrId&&l.prop===pp));
   const refYm=d=>d.ref&&/^\d\d\/\d{4}$/.test(d.ref)?d.ref.slice(3)+'-'+d.ref.slice(0,2):'';
-  const ds=DB.desp.filter(d=>(!ym||d.data.startsWith(ym)||refYm(d)===ym)&&(!s||d.status===s)&&daProp(d)&&(!aa||d.arrId===aa)&&bate(d)).sort((a,b)=>b.data.localeCompare(a.data));
+  const ds=DB.desp.filter(d=>(!ym||d.data.startsWith(ym)||refYm(d)===ym)&&(!s||d.status===s)&&daProp(d)&&(!aa||d.arrId===aa)&&(!lc||(lancDesp(d)?'S':'N')===lc)&&bate(d)).sort((a,b)=>b.data.localeCompare(a.data));
   const tot=ds.reduce((a,d)=>a+d.valor,0),ap=ds.filter(d=>d.status==='A PAGAR').reduce((a,d)=>a+d.valor,0);
   const li=(r,v)=>v?`<div class="dLn"><span class="dRt">${r}</span><span>${esc(v)}</span></div>`:'';
   $('#dLst').innerHTML=(ds.map(d=>{const lt=d.loteId?loteDe(d.loteId):null,pg=d.status==='PAGO';return `<div class="list-it dIt"><div style="flex:1;min-width:0"><div class="dTop"><b class="dVal">${R$(d.valor)}</b><span class="tag ${pg?'E':'M'}">${d.status}</span><div class="lancCol" style="margin-left:auto"><div class="acoes">${acoesDesp(d)}</div>${(()=>{const id=String(d.id);if(id.startsWith('DV'))return '';if(id.startsWith('DP')){const pg0=DB.pags.find(p=>p.id===id.slice(1));return pg0?btLanc('pags',pg0):''}return DB.desp.some(x=>x.id===d.id)?btLanc('desp',d):''})()}</div></div>

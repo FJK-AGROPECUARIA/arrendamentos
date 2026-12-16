@@ -246,7 +246,7 @@ let FILA=[];try{FILA=JSON.parse(localStorage.getItem(LS+'_fila'))||[]}catch(e){}
 const api=()=>{try{return localStorage.getItem(LS+'_url')||API_URL}catch(e){return API_URL}};
 let enviando=false,online=null;
 function salvarFila(){try{localStorage.setItem(LS+'_fila',JSON.stringify(FILA))}catch(e){}}
-const APP_VERSAO='104';
+const APP_VERSAO='105';
 function status(){const e=$('#st');if(!e)return;e.className='nuvem';e.hidden=false;
   const u=DB.ultSync?new Date(DB.ultSync):null;
   $('#hoje').textContent=(u?`Atualizado ${u.toLocaleDateString('pt-BR',{day:'2-digit',month:'2-digit'})} às ${u.toLocaleTimeString('pt-BR',{hour:'2-digit',minute:'2-digit'})}`:'Sem sincronizar')+' – v'+APP_VERSAO;
@@ -1400,7 +1400,7 @@ if('serviceWorker' in navigator&&location.protocol==='https:'){
       const th=(c,t,cl)=>`<th class="${cl||''}" data-o="${c}">${t} ${ORD.c===c?(ORD.d>0?'▲':'▼'):'⇅'}</th>`;
       el.innerHTML=`<div class="fjkUsu"><div class="fjkTop"><small>${msg||`Aparelhos cadastrados no Gestão FJK. Liberado = tem acesso ao ${esc(NOME_SIS)}. ${L.filter(x=>x.lib).length} liberado(s) · ${L.filter(x=>!x.lib).length} aguardando.`}</small><button type="button" class="fjkAtu" data-atu>⟳ Atualizar</button></div>
         <div class="fjkTb"><table><thead><tr>${th('nome','Responsável')}${th('ult','Últ. acesso','c')}${th('sit','Acesso','c')}</tr></thead><tbody>
-        ${L.map(x=>`<tr class="${disp&&disp.id===x.a.id?'eu':''}"><td><b>${esc(x.nome)}</b><small class="tp"><span class="st ${x.lib?'ok':'pd'}">${x.lib?'Liberado':'Aguardando'}</span> ${esc(x.tipo)}${disp&&disp.id===x.a.id?' · este aparelho':''}</small></td><td class="c nw">${dt(x.ult)}</td>
+        ${L.map(x=>`<tr class="${disp&&disp.id===x.a.id?'eu':''}"><td><b><span class="fjkOn" data-on="${esc(x.a.id)}" data-sis="parcerias"></span>${esc(x.nome)}</b><small class="tp"><span class="st ${x.lib?'ok':'pd'}">${x.lib?'Liberado':'Aguardando'}</span> ${esc(x.tipo)}${disp&&disp.id===x.a.id?' · este aparelho':''}</small></td><td class="c nw">${dt(x.ult)}</td>
           <td class="c">${x.lib?`<button type="button" class="ac blq" data-b="${esc(x.a.id)}">Bloquear</button>`:`<button type="button" class="ac lib" data-l="${esc(x.a.id)}">Liberar</button>`}</td></tr>`).join('')||'<tr><td colspan="3" class="c">Nenhum aparelho cadastrado.</td></tr>'}
         </tbody></table></div></div>`};
     const muda=async(id,lib)=>{desenha('Gravando…');await buscar();const c=cache||{aparelhos:{},perms:{}};const ap=c.aparelhos[id]||{};const p=Object.assign({id:'perm-'+id,disp:id,nomeDisp:ap.nome||'',sis:[]},c.perms['perm-'+id]||{});
@@ -1424,5 +1424,25 @@ if('serviceWorker' in navigator&&location.protocol==='https:'){
   if(document.body)ini();else document.addEventListener('DOMContentLoaded',ini);
 })();
 </script>
+<script>/* bolinha online/offline (padrão FJK em todos os sistemas): avisa a nuvem quando a pessoa está mexendo no app (toque, tecla, rolagem),
+   no máximo 1 vez por minuto; app só aberto não conta. Online = mexeu nos últimos 3 minutos. Na lista de usuários, cada <span class="fjkOn" data-on="ID" data-sis="SIS"> vira a bolinha. */
+window.FJKON=window.FJKON||(function(){const U='https://jmdjoofjetjcwhpfgyiv.supabase.co/rest/v1/rpc/',K='sb_publishable_KuP1vwLUWIAqNDpDdgatxQ_fSkBxhZ1',H={'Content-Type':'application/json',apikey:K,Authorization:'Bearer '+K};
+  let cfg=null,ult=0,lista=null,listaT=0,busca=null;const MIN=3;
+  const ping=()=>{try{if(!cfg||document.hidden||navigator.onLine===false)return;const id=cfg.id();if(!id)return;const t=Date.now();if(t-ult<60000)return;ult=t;const d=(cfg.dados&&cfg.dados())||{};
+    fetch(U+'presenca_ping',{method:'POST',headers:H,keepalive:true,body:JSON.stringify({p_sis:cfg.sis,p_ap:String(id),p_nome:d.nome||null,p_tipo:d.tipo||null})}).catch(()=>{})}catch(e){}};
+  ['pointerdown','keydown','wheel','touchstart'].forEach(e=>document.addEventListener(e,ping,{passive:true,capture:true}));
+  const listar=()=>{if(lista&&Date.now()-listaT<25000)return Promise.resolve(lista);if(busca)return busca;
+    busca=fetch(U+'presenca_listar',{method:'POST',headers:H,body:'{}'}).then(r=>r.json()).then(j=>{if(Array.isArray(j)){lista=j;listaT=Date.now()}busca=null;return lista||[]}).catch(()=>{busca=null;return lista||[]});return busca};
+  const NOMES={menu:'Gestão FJK',sistema:'Sistema FJK',tratos:'Tratos',funcionarios:'Funcionários',parcerias:'Parcerias',abastecimentos:'Abastecimentos',localizar:'Localizar'};
+  const quando=ms=>{const m=Math.round(ms/60000);return m<1?'agora':m<60?'há '+m+' min':m<1440?'há '+Math.floor(m/60)+' h':'há '+Math.floor(m/1440)+' dia(s)'};
+  const bola=(id,sis)=>{const L=(lista||[]).filter(x=>x.aparelho===String(id)&&(!sis||x.sistema===sis));let on=false,t='Offline · nunca usou';
+    if(L.length){const ag=new Date(L[0].agora).getTime(),u=L.reduce((a,b)=>a.ultimo>b.ultimo?a:b),dt=ag-new Date(u.ultimo).getTime(),ons=L.filter(x=>ag-new Date(x.ultimo).getTime()<MIN*60000);
+      on=ons.length>0;t=on?'Online agora'+(sis?'':' · '+ons.map(x=>NOMES[x.sistema]||x.sistema).join(', ')):'Offline · último uso '+quando(dt)+(sis?'':' ('+(NOMES[u.sistema]||u.sistema)+')')}
+    const c=on?'#2e7d32':'#c62828',a=on?'#a5d6a7':'#ef9a9a';
+    return `<i title="${t}" style="display:inline-block;width:11px;height:11px;border-radius:50%;background:${c};box-shadow:0 0 0 2px #fff,0 0 0 3px ${a};vertical-align:middle;margin-right:6px"></i>`};
+  setInterval(()=>{const ss=document.querySelectorAll('.fjkOn[data-on]');if(!ss.length||document.hidden)return;listar().then(()=>ss.forEach(s=>{const h=bola(s.dataset.on,s.dataset.sis||'');if(s.innerHTML!==h)s.innerHTML=h}))},2500);
+  return {iniciar(c){cfg=c},listar,bola}})();
+
+FJKON.iniciar({sis:'parcerias',id:()=>{try{return (JSON.parse(localStorage.getItem('fjkMenuDisp')||'null')||{}).id||null}catch(e){return null}},dados:()=>{try{return JSON.parse(localStorage.getItem('fjkMenuDisp')||'null')||{}}catch(e){return {}}}});</script>
 </body>
 </html>

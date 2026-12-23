@@ -249,7 +249,7 @@ let FILA=[];try{FILA=JSON.parse(localStorage.getItem(LS+'_fila'))||[]}catch(e){}
 const api=()=>{try{return localStorage.getItem(LS+'_url')||API_URL}catch(e){return API_URL}};
 let enviando=false,online=null;
 function salvarFila(){try{localStorage.setItem(LS+'_fila',JSON.stringify(FILA))}catch(e){}}
-const APP_VERSAO='106';
+const APP_VERSAO='107';
 function status(){const e=$('#st');if(!e)return;e.className='nuvem';e.hidden=false;
   const u=DB.ultSync?new Date(DB.ultSync):null;
   $('#hoje').textContent=(u?`Atualizado ${u.toLocaleDateString('pt-BR',{day:'2-digit',month:'2-digit'})} às ${u.toLocaleTimeString('pt-BR',{hour:'2-digit',minute:'2-digit'})}`:'Sem sincronizar')+' – v'+APP_VERSAO;
@@ -820,6 +820,7 @@ function caixa(){$('#cx').classList.remove('fOn');const ps=DB.props.filter(p=>p!
   $('#cxExt').innerHTML=`<h3>Extrato · ${esc(CXF)} · ${CXM.slice(5)}/${CXM.slice(0,4)}</h3>
     <div class="cxL cxS"><span>Saldo anterior (até ${String(new Date(cY,cM-1,0).getDate()).padStart(2,'0')}/${antM.slice(5)}/${antM.slice(0,4)})</span>${sv(saldoAte(CXF,antM))}</div>
     ${e.map(x=>`<div class="cxL"><span class="cxD">${fmtD(x.data).slice(0,5)}</span><span class="cxT">${txtC(x)}</span><b style="color:${x.v<0?'var(--err)':'var(--ok)'};white-space:nowrap">${x.v<0?'−':'+'} ${R$(Math.abs(x.v))}</b>${x.c?`<button class="icb" onclick="abrirCx('${x.c.id}')">✏️</button><button class="icb del" onclick="confirmar('Excluir este lançamento do caixa?',()=>{del('caixa','${x.c.id}');caixa()})">✕</button>`:''}</div>`).join('')||'<p class="mut" style="margin:8px 0">Nenhuma movimentação no mês.</p>'}
+    ${e.length?`<div class="cxL cxS"><span>Total do mês</span><span style="white-space:nowrap"><b style="color:var(--err)">− ${R$(r2(e.filter(x=>x.v<0).reduce((a,x)=>a-x.v,0)))}</b> · <b style="color:var(--ok)">+ ${R$(r2(e.filter(x=>x.v>0).reduce((a,x)=>a+x.v,0)))}</b></span></div>`:''}
     <div class="cxL cxS"><span>Saldo em ${ult}/${CXM.slice(5)}/${CXM.slice(0,4)}</span>${sv(saldoAte(CXF,CXM))}</div>`;
   $('#cxExt').insertAdjacentHTML('afterend',`<div class="card cxComp"><h3>Extrato completo</h3>
     <div class="row"><div><label>Data inicial</label>${campoData('cxI',CXI||((extrato(CXF)[0]||{}).data)||hoje().slice(0,4)+'-01-01')}</div><div><label>Data final</label>${campoData('cxFi',CXFI||hoje())}</div></div>
@@ -832,7 +833,7 @@ function dadosExtrato(){const p=CXF,ini=$('#cxI').value,fim=$('#cxFi').value;if(
   const L=its.map(x=>{sd=r2(sd+x.v);return {data:x.data,txt:txtExt(x),deb:x.v<0?-x.v:0,cre:x.v>0?x.v:0,saldo:sd}});return {p,ini,fim,ant,L,fin:sd}}
 const sinal=v=>(v>0.004?'+ ':v<-0.004?'− ':'')+R$(Math.abs(v));
 function imgExtrato(d){const M=30,cols=[['Data',130,'c'],['Descrição',470,'l'],['Débito',170,'c'],['Crédito',170,'c'],['Saldo',180,'c']];
-  const W=M*2+cols.reduce((a,c)=>a+c[1],0),RH=44,e2=2,H=120+30+52+44+RH*d.L.length+20+60+20;
+  const W=M*2+cols.reduce((a,c)=>a+c[1],0),RH=44,e2=2,H=120+30+52+44+RH*d.L.length+20+52+60+20;
   const cv=document.createElement('canvas');cv.width=W*e2;cv.height=H*e2;const c=cv.getContext('2d');c.scale(e2,e2);const F='-apple-system,"Segoe UI",Roboto,Arial,sans-serif';
   c.fillStyle='#fff';c.fillRect(0,0,W,H);c.fillStyle='#5a3618';c.fillRect(0,0,W,90);c.fillStyle='#a7bc09';c.fillRect(0,90,W,6);
   c.fillStyle='#fff';c.font=`700 30px ${F}`;c.textBaseline='middle';c.textAlign='left';c.fillText('FJK - Extrato com a FJK - '+d.p,M,46);let y=120;
@@ -846,12 +847,15 @@ function imgExtrato(d){const M=30,cols=[['Data',130,'c'],['Descrição',470,'l']
     vals.forEach((tx,k)=>{const [,w,al]=cols[k];c.textAlign=al==='l'?'left':'center';c.fillStyle=cor[k];let fs=19;const wt=k===1?500:700;c.font=`${wt} ${fs}px ${F}`;while(c.measureText(tx).width>w-16&&fs>10){fs--;c.font=`${wt} ${fs}px ${F}`}c.fillText(tx,px(k,al),y+RH/2)});
     y+=RH;c.fillStyle='#e4dccf';c.fillRect(M,y-1,W-2*M,1)});
   if(!d.L.length){c.fillStyle='#5d6b7a';c.font=`500 18px ${F}`;c.textAlign='left';c.fillText('Nenhuma movimentação no período.',M+12,y+22);y+=RH}
-  y+=20;c.fillStyle='#5a3618';c.fillRect(M,y,W-2*M,56);c.fillStyle='#a7bc09';c.fillRect(M,y,W-2*M,4);c.fillStyle='#fff';c.font=`800 22px ${F}`;c.textAlign='left';c.fillText('SALDO EM '+fmtD(d.fim),M+12,y+31);c.textAlign='center';c.fillText(Math.abs(d.fin)<0.005?'Acertado':sinal(d.fin),px(4,'c'),y+31);
+  /* total de débitos e créditos do período */
+  {const tD=r2(d.L.reduce((a,r)=>a+r.deb,0)),tC=r2(d.L.reduce((a,r)=>a+r.cre,0));y+=20;c.fillStyle='#f1e8de';c.fillRect(M,y,W-2*M,48);c.fillStyle='#3d2410';c.font=`800 20px ${F}`;c.textAlign='left';c.fillText('TOTAL DO PERÍODO',M+12,y+24);
+   c.textAlign='center';c.fillStyle='#c62828';c.fillText(R$(tD),px(2,'c'),y+24);c.fillStyle='#2e7d32';c.fillText(R$(tC),px(3,'c'),y+24);y+=48}
+  y+=12;c.fillStyle='#5a3618';c.fillRect(M,y,W-2*M,56);c.fillStyle='#a7bc09';c.fillRect(M,y,W-2*M,4);c.fillStyle='#fff';c.font=`800 22px ${F}`;c.textAlign='left';c.fillText('SALDO EM '+fmtD(d.fim),M+12,y+31);c.textAlign='center';c.fillText(Math.abs(d.fin)<0.005?'Acertado':sinal(d.fin),px(4,'c'),y+31);
   return cv}
 function xlsExtrato(d){const H=t=>({v:t,s:1});const rows=[[H('Data'),H('Descrição'),H('Débito'),H('Crédito'),H('Saldo')]];
   rows.push([{v:fmtD(d.ini),s:15},{v:'Saldo anterior',s:9},{v:'',s:9},{v:'',s:9},{v:d.ant,s:16}]);
   d.L.forEach(r=>rows.push([{v:fmtD(r.data),s:15},{v:r.txt},r.deb?{v:r.deb,s:14}:{v:''},r.cre?{v:r.cre,s:14}:{v:''},{v:r.saldo,s:14}]));
-  rows.push([{v:fmtD(d.fim),s:15},{v:'SALDO FINAL',s:9},{v:r2(d.L.reduce((a,r)=>a+r.deb,0)),s:16},{v:r2(d.L.reduce((a,r)=>a+r.cre,0)),s:16},{v:d.fin,s:16}]);
+  rows.push([{v:fmtD(d.fim),s:15},{v:'TOTAL DO PERÍODO / SALDO FINAL',s:9},{v:r2(d.L.reduce((a,r)=>a+r.deb,0)),s:16},{v:r2(d.L.reduce((a,r)=>a+r.cre,0)),s:16},{v:d.fin,s:16}]);
   return montarXlsx([['Extrato '+d.p.slice(0,20),rows,[12,48,16,16,16]]])}
 async function relExtrato(tp){const d=dadosExtrato();if(!d)return;const nome='FJK - Extrato '+d.p+' - '+dataArq(d.ini)+' a '+dataArq(d.fim);
   try{if(tp==='xls')return await salvarOuEnviar([xlsExtrato(d)],[nome+'.xlsx'],XT);const cv=imgExtrato(d);

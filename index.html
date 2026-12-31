@@ -249,7 +249,7 @@ let FILA=[];try{FILA=JSON.parse(localStorage.getItem(LS+'_fila'))||[]}catch(e){}
 const api=()=>{try{return localStorage.getItem(LS+'_url')||API_URL}catch(e){return API_URL}};
 let enviando=false,online=null;
 function salvarFila(){try{localStorage.setItem(LS+'_fila',JSON.stringify(FILA))}catch(e){}}
-const APP_VERSAO='107';
+const APP_VERSAO='108';
 function status(){const e=$('#st');if(!e)return;e.className='nuvem';e.hidden=false;
   const u=DB.ultSync?new Date(DB.ultSync):null;
   $('#hoje').textContent=(u?`Atualizado ${u.toLocaleDateString('pt-BR',{day:'2-digit',month:'2-digit'})} às ${u.toLocaleTimeString('pt-BR',{hour:'2-digit',minute:'2-digit'})}`:'Sem sincronizar')+' – v'+APP_VERSAO;
@@ -285,7 +285,10 @@ function togLanc(t,id,b){const r=(DB[t]||[]).find(x=>x.id===id);if(!r)return;con
   confirmar(on?'Marcar como lançado no sistema?':'Desmarcar "lançado no sistema"?',()=>{marcaLanc(t,r,on);put(t,r);if(b&&b.isConnected){b.classList.toggle('on',on);b.querySelector('i').textContent=on?'✓':''}})}
 function chkLanc(id,on){return `<button type="button" id="${id}" class="lancB${on?' on':''}" style="margin:12px 0 0" onclick="const o=!this.classList.contains('on');this.classList.toggle('on',o);this.querySelector('i').textContent=o?'✓':''"><i>${on?'✓':''}</i>LANÇADO NO SISTEMA</button>`}
 function normal(reg){for(const k of ['data','pagoEm'])if(reg[k])reg[k]=ymd(reg[k]);for(const k in reg){if(NUM.includes(k)&&reg[k]!==''&&reg[k]!=null)reg[k]=+reg[k];if(k==='ativo')reg[k]=reg[k]===true||reg[k]==='true'}return reg}
-async function carregar(){
+/* v108: setinha de atualizar gira enquanto carrega (também na atualização automática) */
+let _carN=0;async function carregar(){const b=document.getElementById('btnAtualizar'),g0=Date.now();_carN++;if(b)b.classList.add('girando');
+  try{return await carregar0();}finally{_carN--;setTimeout(()=>{if(!_carN&&b)b.classList.remove('girando');},Math.max(0,700-(Date.now()-g0)));}}
+async function carregar0(){
   if(!api())return status();await enviar();if(FILA.length)return;
   try{const r=await fetch(api()+'?acao=tudo');const j=await r.json();if(!j.ok)throw 0;online=true;
     const d=j.dados;DB.planilha=j.planilha;DB.ultSync=Date.now();
